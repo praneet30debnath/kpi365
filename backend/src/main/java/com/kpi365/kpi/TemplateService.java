@@ -209,6 +209,98 @@ public class TemplateService {
         return m;
     }
 
+    /**
+     * Publishes a draft. Needs at least one field and weights totalling exactly 100. Any earlier published version
+     * of the same family is archived; another family already published for the same role/department is a conflict.
+     */
+    @Transactional
+    @TenantScoped
+    public TemplateView publish(UUID id, Map<String, Object> body) {
+        KpiTemplate t = requireDraft(id);
+        checkRowVersion(t, body);
+        List<KpiField> fields = fieldsOf(t.id);
+        int total = fields.stream().mapToInt(f -> f.weight).sum();
+        List<Object> problems = new ArrayList<>();
+        if (fields.isEmpty()) problems.add("add at least one field");
+        if (total != 100) problems.add("weights add up to " + total + ", need 100");
+        if (!problems.isEmpty()) {
+            throw new ApiException(400, "NOT_PUBLISHABLE", "This template can't be published yet", problems);
+        }
+
+        t.refreshMatchKey();
+        KpiTemplate clash = KpiTemplate.find("companyId = ?1 and matchKey = ?2 and status = ?3 and familyId <> ?4",
+                t.companyId, t.matchKey, TemplateStatus.PUBLISHED, t.familyId).firstResult();
+        if (clash != null) throw keyConflict(clash);
+
+        KpiTemplate.update("status = ?1 where familyId = ?2 and status = ?3 and id <> ?4",
+                TemplateStatus.ARCHIVED, t.familyId, TemplateStatus.PUBLISHED, t.id);
+        KpiTemplate.flush();
+        t.status = TemplateStatus.PUBLISHED;
+        t.publishedAt = java.time.Instant.now();
+        KpiTemplate.flush(); // a concurrent publish for the same key fails here (mapped to TEMPLATE_KEY_CONFLICT)
+        record(t, "TEMPLATE_PUBLISHED", Map.of("status", TemplateStatus.DRAFT), snapshot(t));
+        return view(t, true);
+    }
+
+    /** Starts the next version of a published template as a draft copy (same family, all fields copied). */
+    @Transactional
+    @TenantScoped
+    public TemplateView newVersion(UUID id) {
+        KpiTemplate src = require(id);
+        if (src.status != TemplateStatus.PUBLISHED) {
+            throw ApiException.conflict("NOT_PUBLISHED", "Only a published template can get a new version");
+        }
+        if (KpiTemplate.count("familyId = ?1 and status = ?2", src.familyId, TemplateStatus.DRAFT) > 0) {
+            throw ApiException.conflict("DRAFT_EXISTS", "This template already has a draft version");
+        }
+        Integer maxVersion = KpiTemplate.getEntityManager()
+                .createQuery("select max(t.versionNo) from KpiTemplate t where t.familyId = :f", Integer.class)
+                .setParameter("f", src.familyId).getSingleResult();
+
+        KpiTemplate t = new KpiTemplate();
+        t.companyId = src.companyId;
+        t.familyId = src.familyId;
+        t.versionNo = (maxVersion == null ? src.versionNo : maxVersion) + 1;
+        t.name = src.name;
+        t.roleTitle = src.roleTitle;
+        t.department = src.department;
+        t.persist();
+        for (KpiField f : fieldsOf(src.id)) {
+            KpiField c = new KpiField();
+            c.companyId = f.companyId;
+            c.templateId = t.id;
+            c.position = f.position;
+            c.name = f.name;
+            c.description = f.description;
+            c.type = f.type;
+            c.unit = f.unit;
+            c.unitLabel = f.unitLabel;
+            c.weight = f.weight;
+            c.direction = f.direction;
+            c.setBands(f.bands());
+            c.persist();
+        }
+        KpiTemplate.flush();
+        record(t, "TEMPLATE_VERSION_CREATED", Map.of("fromVersion", src.versionNo), snapshot(t));
+        return view(t, true);
+    }
+
+    @Transactional
+    @TenantScoped
+    public void archive(UUID id) {
+        KpiTemplate t = require(id);
+        if (t.status != TemplateStatus.PUBLISHED) {
+            throw ApiException.conflict("NOT_PUBLISHED", "Only a published template can be archived");
+        }
+        t.status = TemplateStatus.ARCHIVED;
+        record(t, "TEMPLATE_ARCHIVED", Map.of("status", TemplateStatus.PUBLISHED), snapshot(t));
+    }
+
+    static ApiException keyConflict(KpiTemplate clash) {
+        return ApiException.conflict("TEMPLATE_KEY_CONFLICT", "Template \"" + clash.name + "\" (v" + clash.versionNo
+                + ") is already published for this role and department; archive it or edit that one instead");
+    }
+
     // ---- shared helpers (used by later tasks too) ----
 
     KpiTemplate require(UUID id) {

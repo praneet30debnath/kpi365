@@ -44,6 +44,11 @@ public class ApiExceptionMapper {
                     && EMAIL_UNIQUE_INDEX.equals(cve.getConstraintName())) {
                 return json(409, new ErrorBody("EMAIL_IN_USE", "That email address is already in use", null));
             }
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && "kpi_template_published_key_uq".equals(cve.getConstraintName())) {
+                return json(409, new ErrorBody("TEMPLATE_KEY_CONFLICT",
+                        "Another template is already published for this role and department", null));
+            }
         }
         LOG.error("Unhandled persistence error", e);
         return json(500, new ErrorBody("INTERNAL_ERROR", "Something went wrong", null));

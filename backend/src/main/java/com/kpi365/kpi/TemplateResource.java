@@ -52,6 +52,26 @@ public class TemplateResource {
         return templates.replaceFields(id, body);
     }
 
+    @POST
+    @Path("/{id}/publish")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public TemplateView publish(@PathParam("id") UUID id, Map<String, Object> body) {
+        return templates.publish(id, body);
+    }
+
+    @POST
+    @Path("/{id}/new-version")
+    public Response newVersion(@PathParam("id") UUID id) {
+        return Response.status(201).entity(templates.newVersion(id)).build();
+    }
+
+    @POST
+    @Path("/{id}/archive")
+    public Response archive(@PathParam("id") UUID id) {
+        templates.archive(id);
+        return Response.noContent().build();
+    }
+
     @DELETE
     @Path("/{id}")
     public Response delete(@PathParam("id") UUID id) {
