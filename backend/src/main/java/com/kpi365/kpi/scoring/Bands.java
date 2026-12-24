@@ -23,6 +23,7 @@ public record Bands(BigDecimal min5, BigDecimal min4, BigDecimal min3, BigDecima
                 return out;
             }
             if (b.signum() < 0 || b.compareTo(MAX) > 0) out.add("band thresholds must be between 0 and 1000");
+            if (b.stripTrailingZeros().scale() > 2) out.add("band thresholds can have at most 2 decimals");
         }
         for (int i = 1; i < v.length; i++) {
             if (v[i].compareTo(v[i - 1]) >= 0) {
@@ -31,6 +32,19 @@ public record Bands(BigDecimal min5, BigDecimal min4, BigDecimal min3, BigDecima
             }
         }
         return out;
+    }
+
+    /**
+     * Score for achievement = numerator ÷ denominator, compared exactly (numerator × 100 ≥ band × denominator),
+     * so nothing just under a band edge is rounded up into it. Denominator must be positive.
+     */
+    public int scoreForRatio(BigDecimal numerator, BigDecimal denominator) {
+        BigDecimal scaled = numerator.multiply(new BigDecimal("100"));
+        if (scaled.compareTo(min5.multiply(denominator)) >= 0) return 5;
+        if (scaled.compareTo(min4.multiply(denominator)) >= 0) return 4;
+        if (scaled.compareTo(min3.multiply(denominator)) >= 0) return 3;
+        if (scaled.compareTo(min2.multiply(denominator)) >= 0) return 2;
+        return 1;
     }
 
     public int scoreFor(BigDecimal achievementPercent) {

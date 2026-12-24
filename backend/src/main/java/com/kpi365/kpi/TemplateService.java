@@ -81,6 +81,7 @@ public class TemplateService {
         record(t, "TEMPLATE_DELETED", snapshot(t), null);
         KpiField.delete("templateId", t.id);
         t.delete();
+        KpiTemplate.flush();
     }
 
     static final int MAX_FIELDS = 30;
@@ -246,7 +247,7 @@ public class TemplateService {
     @Transactional
     @TenantScoped
     public TemplateView newVersion(UUID id) {
-        KpiTemplate src = require(id);
+        KpiTemplate src = requireForUpdate(id);
         if (src.status != TemplateStatus.PUBLISHED) {
             throw ApiException.conflict("NOT_PUBLISHED", "Only a published template can get a new version");
         }
@@ -288,12 +289,13 @@ public class TemplateService {
     @Transactional
     @TenantScoped
     public void archive(UUID id) {
-        KpiTemplate t = require(id);
+        KpiTemplate t = requireForUpdate(id);
         if (t.status != TemplateStatus.PUBLISHED) {
             throw ApiException.conflict("NOT_PUBLISHED", "Only a published template can be archived");
         }
         t.status = TemplateStatus.ARCHIVED;
         record(t, "TEMPLATE_ARCHIVED", Map.of("status", TemplateStatus.PUBLISHED), snapshot(t));
+        KpiTemplate.flush();
     }
 
     static ApiException keyConflict(KpiTemplate clash) {
@@ -374,8 +376,17 @@ public class TemplateService {
         return t;
     }
 
+    /** Loads the template with a row lock (SELECT ... FOR UPDATE), so a concurrent publish/edit waits its turn. */
+    KpiTemplate requireForUpdate(UUID id) {
+        KpiTemplate t = KpiTemplate.<KpiTemplate>find("id = ?1 and companyId = ?2", id, principal.requireCompanyId())
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE).firstResult();
+        if (t == null) throw ApiException.notFound("TEMPLATE_NOT_FOUND", "No such template in this company");
+        return t;
+    }
+
+    /** Draft check after taking the row lock: the status seen here cannot change until this transaction ends. */
     KpiTemplate requireDraft(UUID id) {
-        KpiTemplate t = require(id);
+        KpiTemplate t = requireForUpdate(id);
         if (t.status != TemplateStatus.DRAFT) {
             throw ApiException.conflict("NOT_DRAFT", "Only draft templates can be changed; create a new version instead");
         }

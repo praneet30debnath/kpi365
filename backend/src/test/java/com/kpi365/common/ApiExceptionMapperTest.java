@@ -25,4 +25,15 @@ class ApiExceptionMapperTest {
         assertEquals(409, r.getStatus());
         assertEquals("TEMPLATE_KEY_CONFLICT", ((ApiExceptionMapper.ErrorBody) r.getEntity()).code());
     }
+
+    // Final review I2: a double-clicked "new version" loses at a draft/version unique index
+    @Test
+    void draftIndexes_are409DraftExists() {
+        for (String idx : new String[]{"kpi_template_one_draft_uq", "kpi_template_family_version_uq"}) {
+            var cve = new org.hibernate.exception.ConstraintViolationException("dup", new java.sql.SQLException("dup"), idx);
+            Response r = new ApiExceptionMapper().persistence(new jakarta.persistence.PersistenceException(cve));
+            assertEquals(409, r.getStatus(), idx);
+            assertEquals("DRAFT_EXISTS", ((ApiExceptionMapper.ErrorBody) r.getEntity()).code());
+        }
+    }
 }

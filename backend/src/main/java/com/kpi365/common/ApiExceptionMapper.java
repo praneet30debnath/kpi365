@@ -49,6 +49,11 @@ public class ApiExceptionMapper {
                 return json(409, new ErrorBody("TEMPLATE_KEY_CONFLICT",
                         "Another template is already published for this role and department", null));
             }
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && ("kpi_template_one_draft_uq".equals(cve.getConstraintName())
+                    || "kpi_template_family_version_uq".equals(cve.getConstraintName()))) {
+                return json(409, new ErrorBody("DRAFT_EXISTS", "This template already has a draft version", null));
+            }
         }
         LOG.error("Unhandled persistence error", e);
         return json(500, new ErrorBody("INTERNAL_ERROR", "Something went wrong", null));

@@ -131,4 +131,26 @@ class ScoreCalculatorTest {
         assertFalse(new Bands(d("100"), null, d("75"), d("50")).problems().isEmpty());
         assertFalse(new Bands(d("1001"), d("90"), d("75"), d("50")).problems().isEmpty());
     }
+
+    // Final review I3: numeric(8,2) would silently round finer bands and could break the decreasing order
+    @Test
+    void bands_moreThanTwoDecimals_reportsProblem() {
+        assertFalse(new Bands(d("90.004"), d("90.001"), d("75"), d("50")).problems().isEmpty());
+        assertTrue(new Bands(d("92.5"), d("90.25"), d("75"), d("50")).problems().isEmpty());
+    }
+
+    // Final review I4: no rounding before the band comparison; 89.99996% is below 90%
+    @Test
+    void numeric_justUnderThreshold_isNotRoundedUp() {
+        assertEquals(3, score(higher(), "899999.6", "1000000"));
+        assertEquals(4, score(higher(), "900000", "1000000"));
+    }
+
+    // Final review I5: "zero complaints" is a natural lower-is-better target
+    @Test
+    void numeric_lowerBetter_zeroTarget() {
+        assertEquals(5, score(lower(), "0", "0"));
+        assertEquals(1, score(lower(), "1", "0"));
+        assertEquals("TARGET_NOT_POSITIVE", code(() -> score(lower(), "1", "-1")));
+    }
 }

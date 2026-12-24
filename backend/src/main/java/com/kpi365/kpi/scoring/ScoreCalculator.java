@@ -32,7 +32,7 @@ public final class ScoreCalculator {
                 }
                 case NUMERIC -> {
                     if (in == null || in.actual() == null || in.target() == null) throw missing();
-                    yield f.bands().scoreFor(achievementPercent(f, in.actual(), in.target()));
+                    yield numericScore(f, in.actual(), in.target());
                 }
             };
         } catch (ScoringException e) {
@@ -40,19 +40,42 @@ public final class ScoreCalculator {
         }
     }
 
-    /** Percent of target achieved; for lower-is-better the ratio is flipped, and an actual of 0 is the maximum. */
+    /**
+     * Band score compared exactly, without rounding. Lower-is-better: an actual of 0 always scores 5; a target of 0
+     * (e.g. "zero complaints") scores 5 for an actual of 0 and 1 for anything above it.
+     */
+    static int numericScore(FieldDef f, BigDecimal actual, BigDecimal target) {
+        validate(f, actual, target);
+        if (f.direction() == Direction.LOWER_BETTER) {
+            if (actual.signum() == 0) return 5;
+            if (target.signum() == 0) return 1;
+            return f.bands().scoreForRatio(target, actual);
+        }
+        return f.bands().scoreForRatio(actual, target);
+    }
+
+    /**
+     * Percent of target achieved, for display (4 decimals, rounded down). For lower-is-better the ratio is flipped;
+     * an actual of 0 shows as the maximum.
+     */
     public static BigDecimal achievementPercent(FieldDef f, BigDecimal actual, BigDecimal target) {
-        if (target.signum() <= 0) {
+        validate(f, actual, target);
+        if (f.direction() == Direction.LOWER_BETTER) {
+            if (actual.signum() == 0) return Bands.MAX;
+            if (target.signum() == 0) return BigDecimal.ZERO;
+            return target.multiply(HUNDRED).divide(actual, 4, RoundingMode.DOWN);
+        }
+        return actual.multiply(HUNDRED).divide(target, 4, RoundingMode.DOWN);
+    }
+
+    private static void validate(FieldDef f, BigDecimal actual, BigDecimal target) {
+        boolean zeroTargetAllowed = f.direction() == Direction.LOWER_BETTER;
+        if (target.signum() < 0 || (target.signum() == 0 && !zeroTargetAllowed)) {
             throw new ScoringException("TARGET_NOT_POSITIVE", "Target must be greater than 0");
         }
         if (actual.signum() < 0) {
             throw new ScoringException("ACTUAL_NEGATIVE", "Actual value cannot be negative");
         }
-        if (f.direction() == Direction.LOWER_BETTER) {
-            if (actual.signum() == 0) return Bands.MAX;
-            return target.multiply(HUNDRED).divide(actual, 4, RoundingMode.HALF_UP);
-        }
-        return actual.multiply(HUNDRED).divide(target, 4, RoundingMode.HALF_UP);
     }
 
     /** Σ(score × weight) ÷ 100, two decimals. */
