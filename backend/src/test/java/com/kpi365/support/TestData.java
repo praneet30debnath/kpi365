@@ -71,6 +71,17 @@ public class TestData {
         return u.id;
     }
 
+    /** Inserts a user with a fixed id (for @JwtSecurity "sub" claims, which must be constants). */
+    @Transactional @SystemScoped
+    public UUID userWithId(UUID id, UUID companyId, String email, String password, boolean admin) {
+        em.createNativeQuery("insert into app_user(id, company_id, email, name, password_hash, is_admin, status) "
+                        + "values (:id, :c, :e, :e, :p, :a, 'ACTIVE')")
+                .setParameter("id", id).setParameter("c", companyId).setParameter("e", email)
+                .setParameter("p", hasher.hash(password)).setParameter("a", admin)
+                .executeUpdate();
+        return id;
+    }
+
     @Transactional @SystemScoped
     public void setUserStatus(UUID userId, UserStatus status) {
         AppUser u = AppUser.findById(userId);

@@ -117,7 +117,8 @@ public class UserCsvImporter {
             if (m.equals(row.email())) {
                 errors.add(error(row.number(), "manager_email", "a person cannot be their own manager"));
             } else if (!byEmail.containsKey(m) && !existing.containsKey(m)) {
-                AppUser manager = AppUser.findByEmail(m); // tenant-scoped: other companies are invisible
+                AppUser manager = AppUser.find("email = ?1 and companyId = ?2", m, principal.requireCompanyId())
+                        .firstResult(); // and RLS
                 if (manager == null || manager.status == UserStatus.DEACTIVATED) {
                     errors.add(error(row.number(), "manager_email", "manager " + m + " is not in this company or the file"));
                 } else {
@@ -165,6 +166,7 @@ public class UserCsvImporter {
             u.persist();
             created.put(u.email, u);
         }
+        AppUser.flush(); // surface a unique-index collision here, as 409, not at commit
         for (Row row : rows) {
             if (row.managerEmail() == null) continue;
             AppUser manager = created.containsKey(row.managerEmail())

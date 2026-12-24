@@ -167,4 +167,12 @@ class InviteAndResetTest {
             inviteService.sendInvite(AppUser.findById(userId));
         }
     }
+
+    // Final review I-1
+    @Test
+    void acceptInvite_passwordOver72Bytes_400() {
+        String token = inviteToken();
+        post("accept-invite", Map.of("token", token, "password", "é".repeat(40))).then()
+                .statusCode(400).body("code", is("WEAK_PASSWORD"));
+    }
 }

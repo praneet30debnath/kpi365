@@ -156,4 +156,12 @@ class AuthResourceTest {
                 .body("user.isPlatform", is(true))
                 .body("user.companyId", nullValue());
     }
+
+    // Final review I-1: bcrypt rejects >72-byte input; must be a normal 401, never a 500
+    @Test
+    void login_passwordOver72Bytes_401() {
+        String longPw = "x".repeat(100);
+        login("asha@acme.com", longPw).then().statusCode(401).body("code", is("INVALID_CREDENTIALS"));
+        login("ghost@acme.com", longPw).then().statusCode(401).body("code", is("INVALID_CREDENTIALS"));
+    }
 }

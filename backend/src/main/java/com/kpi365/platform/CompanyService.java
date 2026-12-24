@@ -58,6 +58,7 @@ public class CompanyService {
         adminUser.isAdmin = true;
         adminUser.status = UserStatus.INVITED;
         adminUser.persist();
+        AppUser.flush(); // surface a unique-index collision here, as 409, not at commit
 
         invites.sendInvite(adminUser);
         audit.record(company.id, AuditService.ACTOR_PLATFORM, principal.requireUserId(), "COMPANY", company.id,

@@ -26,7 +26,8 @@ public class UserResource {
 
     @POST
     @Path("/import")
-    @Consumes({"text/csv", MediaType.TEXT_PLAIN, MediaType.APPLICATION_OCTET_STREAM})
+    @Consumes({"text/csv", "application/csv", "application/vnd.ms-excel", MediaType.TEXT_PLAIN,
+            MediaType.APPLICATION_OCTET_STREAM})
     public ImportResult importCsv(byte[] body) {
         return new ImportResult(importer.importCsv(body));
     }

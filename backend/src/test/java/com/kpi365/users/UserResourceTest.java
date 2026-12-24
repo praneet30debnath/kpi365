@@ -245,4 +245,35 @@ class UserResourceTest {
         data.setUserStatus(gone, UserStatus.DEACTIVATED);
         asAdmin().get("/api/users/" + hr).then().statusCode(200).body("directReportCount", is(2));
     }
+
+    // Final review I-2: the pre-check can miss (concurrent insert); the unique index must still give 409, not 500
+    @Test
+    void create_emailCaughtOnlyByUniqueIndex_409() throws Exception {
+        try (Connection c = admin.getConnection()) {
+            c.createStatement().executeUpdate("insert into app_user(company_id, email, name) values ('"
+                    + beta + "', 'Dup@Beta.com', 'Dup')");
+        }
+        create("Dup", "dup@beta.com").then().statusCode(409).body("code", is("EMAIL_IN_USE"));
+    }
+
+    // Final review I-4: a valid access token stops working as soon as the company/user/admin state changes
+    @Test
+    void suspendedCompany_existingAccessToken_403() {
+        data.suspend(acme);
+        asAdmin().get("/api/users").then().statusCode(403).body("code", is("COMPANY_SUSPENDED"));
+    }
+
+    @Test
+    void deactivatedUser_existingAccessToken_401() {
+        data.setUserStatus(hr, UserStatus.DEACTIVATED);
+        asAdmin().get("/api/users").then().statusCode(401).body("code", is("UNAUTHENTICATED"));
+    }
+
+    @Test
+    void demotedAdmin_existingAccessToken_403() throws Exception {
+        try (Connection c = admin.getConnection()) {
+            c.createStatement().executeUpdate("update app_user set is_admin = false where id = '" + hr + "'");
+        }
+        asAdmin().get("/api/users").then().statusCode(401).body("code", is("SESSION_STALE"));
+    }
 }

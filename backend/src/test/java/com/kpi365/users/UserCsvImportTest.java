@@ -214,4 +214,22 @@ class UserCsvImportTest {
                 .contentType("text/csv").body(HEADER + "Asha,asha@acme.com,,,,\n")
                 .post("/api/users/import").then().statusCode(403);
     }
+
+    // Final review I-6: Windows browsers label .csv files application/vnd.ms-excel
+    @Test
+    void import_excelContentType_accepted() {
+        given().header("Authorization", Tokens.bearer(hr, acme, "hr@acme.com", true))
+                .contentType("application/vnd.ms-excel").body((HEADER + "Asha,asha@acme.com,,,,\n").getBytes(StandardCharsets.UTF_8))
+                .post("/api/users/import").then().statusCode(200).body("created", is(1));
+    }
+
+    // Final review I-2 (CSV path)
+    @Test
+    void import_emailCaughtOnlyByUniqueIndex_409() throws Exception {
+        try (Connection c = admin.getConnection()) {
+            c.createStatement().executeUpdate("insert into app_user(company_id, email, name) values ('"
+                    + beta + "', 'Dup@Beta.com', 'Dup')");
+        }
+        upload(HEADER + "Dup,dup@beta.com,,,,\n").then().statusCode(409).body("code", is("EMAIL_IN_USE"));
+    }
 }

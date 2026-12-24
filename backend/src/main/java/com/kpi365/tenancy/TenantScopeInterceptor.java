@@ -18,7 +18,7 @@ public class TenantScopeInterceptor {
 
     @AroundInvoke
     Object scope(InvocationContext ctx) throws Exception {
-        sql.applyTenant(principal.requireCompanyId());
+        sql.applyTenant(principal.requireCompanyId(), principal.userId().orElse(null), principal.isAdmin());
         return ctx.proceed();
     }
 }

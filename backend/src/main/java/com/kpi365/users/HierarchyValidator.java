@@ -1,7 +1,9 @@
 package com.kpi365.users;
 
 import com.kpi365.common.ApiException;
+import com.kpi365.security.CurrentPrincipal;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import java.util.UUID;
@@ -11,6 +13,8 @@ import java.util.UUID;
 public class HierarchyValidator {
 
     static final int MAX_DEPTH = 1000;
+
+    @Inject CurrentPrincipal principal;
 
     /**
      * @param userId    the user being changed, or null for a new user
@@ -22,7 +26,8 @@ public class HierarchyValidator {
         if (managerId.equals(userId)) {
             throw ApiException.badRequest("MANAGER_IS_SELF", "A person cannot be their own manager");
         }
-        AppUser manager = AppUser.findById(managerId); // RLS: other companies' users are invisible
+        UUID cid = principal.requireCompanyId();
+        AppUser manager = AppUser.find("id = ?1 and companyId = ?2", managerId, cid).firstResult(); // and RLS
         if (manager == null || manager.status == UserStatus.DEACTIVATED) {
             throw ApiException.badRequest("MANAGER_NOT_FOUND", "Manager not found in this company");
         }
@@ -33,7 +38,7 @@ public class HierarchyValidator {
             if (cursor.equals(userId)) {
                 throw ApiException.badRequest("MANAGER_CYCLE", "That would make the reporting line loop back on itself");
             }
-            AppUser next = AppUser.findById(cursor);
+            AppUser next = AppUser.find("id = ?1 and companyId = ?2", cursor, cid).firstResult();
             cursor = next == null ? null : next.managerId;
         }
     }

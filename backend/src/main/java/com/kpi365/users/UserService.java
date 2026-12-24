@@ -33,9 +33,10 @@ public class UserService {
     @Transactional
     @TenantScoped
     public List<UserView> list(UserStatus status) {
+        UUID cid = principal.requireCompanyId();
         List<AppUser> users = status == null
-                ? AppUser.list("order by lower(name)")
-                : AppUser.list("status = ?1 order by lower(name)", status);
+                ? AppUser.list("companyId = ?1 order by lower(name)", cid)
+                : AppUser.list("companyId = ?1 and status = ?2 order by lower(name)", cid, status);
         return users.stream().map(this::view).toList();
     }
 
@@ -68,6 +69,7 @@ public class UserService {
         u.isAdmin = Boolean.TRUE.equals(req.isAdmin());
         u.status = UserStatus.INVITED;
         u.persist();
+        AppUser.flush(); // surface a unique-index collision here, as 409, not at commit
 
         invites.sendInvite(u);
         audit.record(u.companyId, AuditService.ACTOR_USER, principal.requireUserId(), "USER", u.id,
@@ -148,8 +150,8 @@ public class UserService {
                 "INVITE_RESENT", null, null);
     }
 
-    private static AppUser require(UUID id) {
-        AppUser u = AppUser.findById(id);
+    private AppUser require(UUID id) {
+        AppUser u = AppUser.find("id = ?1 and companyId = ?2", id, principal.requireCompanyId()).firstResult();
         if (u == null) throw ApiException.notFound("USER_NOT_FOUND", "No such person in this company");
         return u;
     }
@@ -157,10 +159,11 @@ public class UserService {
     private UserView view(AppUser u) {
         String managerName = null;
         if (u.managerId != null) {
-            AppUser m = AppUser.findById(u.managerId);
+            AppUser m = AppUser.find("id = ?1 and companyId = ?2", u.managerId, u.companyId).firstResult();
             managerName = m == null ? null : m.name;
         }
-        long reports = AppUser.count("managerId = ?1 and status <> ?2", u.id, UserStatus.DEACTIVATED);
+        long reports = AppUser.count("companyId = ?1 and managerId = ?2 and status <> ?3",
+                u.companyId, u.id, UserStatus.DEACTIVATED);
         return new UserView(u.id, u.name, u.email, u.isAdmin, u.managerId, managerName, u.roleTitle, u.department,
                 u.status, reports, u.version);
     }

@@ -79,6 +79,9 @@ public class AuthService {
         if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
             throw ApiException.badRequest("WEAK_PASSWORD", "Password must be at least " + MIN_PASSWORD_LENGTH + " characters");
         }
+        if (PasswordHasher.tooLong(password)) {
+            throw ApiException.badRequest("WEAK_PASSWORD", "Password is too long (at most " + PasswordHasher.MAX_BYTES + " bytes)");
+        }
     }
 
     @PostConstruct
