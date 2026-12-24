@@ -1,0 +1,85 @@
+package com.kpi365.support;
+
+import com.kpi365.auth.PasswordHasher;
+import com.kpi365.company.Company;
+import com.kpi365.company.CompanyStatus;
+import com.kpi365.tenancy.SystemScoped;
+import com.kpi365.users.AppUser;
+import com.kpi365.users.UserStatus;
+import io.agroal.api.AgroalDataSource;
+import io.quarkus.agroal.DataSource;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.util.UUID;
+
+/** Seeds and clears data for tests, bypassing tenant isolation. */
+@ApplicationScoped
+public class TestData {
+
+    @Inject @DataSource("migration") AgroalDataSource admin;
+    @Inject PasswordHasher hasher;
+    @Inject EntityManager em;
+
+    public void deleteAll() {
+        try (Connection c = admin.getConnection()) {
+            c.createStatement().execute("""
+                    truncate company, app_user, refresh_token, one_time_token, email_outbox, audit_event cascade
+                    """);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Transactional @SystemScoped
+    public UUID company(String name) {
+        Company c = new Company();
+        c.name = name;
+        c.status = CompanyStatus.ACTIVE;
+        c.persist();
+        return c.id;
+    }
+
+    /** Inserts with a fixed id (for @JwtSecurity claims, which must be constants). */
+    public UUID companyWithId(UUID id, String name) {
+        try (Connection c = admin.getConnection();
+             PreparedStatement ps = c.prepareStatement("insert into company(id, name) values (?, ?)")) {
+            ps.setObject(1, id);
+            ps.setString(2, name);
+            ps.executeUpdate();
+            return id;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Transactional @SystemScoped
+    public UUID user(UUID companyId, String email, String passwordOrNull, boolean admin, UUID managerOrNull) {
+        AppUser u = new AppUser();
+        u.companyId = companyId;
+        u.email = email.trim().toLowerCase();
+        u.name = email;
+        u.isAdmin = admin;
+        u.managerId = managerOrNull;
+        u.passwordHash = passwordOrNull == null ? null : hasher.hash(passwordOrNull);
+        u.status = passwordOrNull == null ? UserStatus.INVITED : UserStatus.ACTIVE;
+        u.persist();
+        return u.id;
+    }
+
+    @Transactional @SystemScoped
+    public void setUserStatus(UUID userId, UserStatus status) {
+        AppUser u = AppUser.findById(userId);
+        u.status = status;
+    }
+
+    @Transactional @SystemScoped
+    public void suspend(UUID companyId) {
+        Company c = Company.findById(companyId);
+        c.status = CompanyStatus.SUSPENDED;
+    }
+}
