@@ -20,6 +20,16 @@ import java.util.UUID;
 public class UserResource {
 
     @Inject UserService users;
+    @Inject UserCsvImporter importer;
+
+    public record ImportResult(int created) {}
+
+    @POST
+    @Path("/import")
+    @Consumes({"text/csv", MediaType.TEXT_PLAIN, MediaType.APPLICATION_OCTET_STREAM})
+    public ImportResult importCsv(byte[] body) {
+        return new ImportResult(importer.importCsv(body));
+    }
 
     @GET
     public List<UserView> list(@QueryParam("status") UserStatus status) {
