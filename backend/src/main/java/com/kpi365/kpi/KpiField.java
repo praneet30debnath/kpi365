@@ -51,6 +51,11 @@ public class KpiField extends PanacheEntityBase {
     public BigDecimal band3;
     public BigDecimal band2;
 
+    /** What the scoring engine needs; Plan 3 uses this to score real reviews. */
+    public FieldDef toDef() {
+        return new FieldDef(id, type, weight, direction, bands());
+    }
+
     public Bands bands() {
         return band5 == null ? null : new Bands(band5, band4, band3, band2);
     }

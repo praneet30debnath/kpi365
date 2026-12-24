@@ -318,6 +318,54 @@ public class TemplateService {
         }).toList();
     }
 
+    /**
+     * Scores sample marks against a template (any status), so an Admin can check bands before publishing.
+     * Every field needs a mark; weights must total 100.
+     */
+    @Transactional
+    @TenantScoped
+    @SuppressWarnings("unchecked")
+    public TemplateDtos.PreviewResult previewScore(UUID id, Map<String, Object> body) {
+        KpiTemplate t = require(id);
+        List<KpiField> fields = fieldsOf(t.id);
+        int total = fields.stream().mapToInt(f -> f.weight).sum();
+        if (fields.isEmpty() || total != 100) {
+            throw new ApiException(400, "NOT_PUBLISHABLE", "Weights must add up to 100 to preview a score",
+                    List.of("weights add up to " + total + ", need 100"));
+        }
+        Map<String, Object> inputs = body != null && body.get("inputs") instanceof Map<?, ?> m
+                ? (Map<String, Object>) m : Map.of();
+
+        List<String> missing = fields.stream().filter(f -> !(inputs.get(f.id.toString()) instanceof Map))
+                .map(f -> f.name).toList();
+        if (!missing.isEmpty()) {
+            throw new ApiException(400, "INPUT_MISSING", "Missing marks for: " + String.join(", ", missing),
+                    new ArrayList<>(missing));
+        }
+
+        Map<com.kpi365.kpi.scoring.FieldDef, Integer> scores = new LinkedHashMap<>();
+        List<TemplateDtos.PreviewField> out = new ArrayList<>();
+        for (KpiField f : fields) {
+            com.kpi365.kpi.scoring.FieldDef def = f.toDef();
+            com.kpi365.kpi.scoring.FieldInput in = toInput((Map<String, Object>) inputs.get(f.id.toString()));
+            int score = com.kpi365.kpi.scoring.ScoreCalculator.fieldScore(def, in);
+            java.math.BigDecimal achievement = f.type == FieldType.NUMERIC
+                    ? TemplateDtos.FieldView.plain(com.kpi365.kpi.scoring.ScoreCalculator.achievementPercent(def, in.actual(), in.target()))
+                    : null;
+            scores.put(def, score);
+            out.add(new TemplateDtos.PreviewField(f.id, f.name, achievement, score));
+        }
+        return new TemplateDtos.PreviewResult(out, com.kpi365.kpi.scoring.ScoreCalculator.finalScore(scores));
+    }
+
+    private static com.kpi365.kpi.scoring.FieldInput toInput(Map<String, Object> m) {
+        Integer rating = m.get("rating") instanceof Number n ? n.intValue() : null;
+        Boolean yes = m.get("yes") instanceof Boolean b ? b : null;
+        java.math.BigDecimal actual = m.get("actual") instanceof Number n ? new java.math.BigDecimal(n.toString()) : null;
+        java.math.BigDecimal target = m.get("target") instanceof Number n ? new java.math.BigDecimal(n.toString()) : null;
+        return new com.kpi365.kpi.scoring.FieldInput(rating, yes, actual, target);
+    }
+
     // ---- shared helpers (used by later tasks too) ----
 
     KpiTemplate require(UUID id) {

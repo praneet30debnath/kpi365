@@ -78,6 +78,13 @@ public class TemplateResource {
         return Response.noContent().build();
     }
 
+    @POST
+    @Path("/{id}/preview-score")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public TemplateDtos.PreviewResult previewScore(@PathParam("id") UUID id, Map<String, Object> body) {
+        return templates.previewScore(id, body);
+    }
+
     @DELETE
     @Path("/{id}")
     public Response delete(@PathParam("id") UUID id) {

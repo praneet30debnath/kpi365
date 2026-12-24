@@ -34,6 +34,10 @@ public final class TemplateDtos {
     public record CoverageRow(UUID userId, String name, String roleTitle, String department, UUID templateId,
                               String templateName) {}
 
+    public record PreviewField(UUID fieldId, String name, java.math.BigDecimal achievementPercent, int score) {}
+
+    public record PreviewResult(List<PreviewField> fields, java.math.BigDecimal finalScore) {}
+
     /** {@code fields} is null in list responses. */
     public record TemplateView(UUID id, UUID familyId, int versionNo, String name, String roleTitle, String department,
                                TemplateStatus status, Instant publishedAt, int rowVersion, int weightTotal,

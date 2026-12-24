@@ -54,6 +54,13 @@ public class ApiExceptionMapper {
         return json(500, new ErrorBody("INTERNAL_ERROR", "Something went wrong", null));
     }
 
+    /** A mark that can't be scored (missing, out of range, impossible target), pointing at the field when known. */
+    @ServerExceptionMapper
+    public Response scoring(com.kpi365.kpi.scoring.ScoringException e) {
+        List<Object> details = e.fieldId() == null ? null : List.of(Map.of("fieldId", e.fieldId().toString()));
+        return json(400, new ErrorBody(e.code(), e.getMessage(), details));
+    }
+
     @ServerExceptionMapper
     public Response validation(ConstraintViolationException e) {
         List<Object> details = e.getConstraintViolations().stream()
