@@ -1,6 +1,8 @@
 package com.kpi365.auth;
 
+import com.kpi365.auth.AuthDtos.EmailRequest;
 import com.kpi365.auth.AuthDtos.LoginRequest;
+import com.kpi365.auth.AuthDtos.TokenPasswordRequest;
 import com.kpi365.auth.AuthDtos.Session;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
@@ -39,6 +41,29 @@ public class AuthResource {
     public Response logout(@CookieParam(REFRESH_COOKIE) String refreshToken) {
         auth.logout(refreshToken);
         return Response.noContent().cookie(cookie("", 0)).build();
+    }
+
+    @POST
+    @Path("/accept-invite")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response acceptInvite(TokenPasswordRequest body) {
+        return withSession(auth.acceptInvite(body == null ? null : body.token(), body == null ? null : body.password()));
+    }
+
+    @POST
+    @Path("/forgot-password")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response forgotPassword(EmailRequest body) {
+        auth.forgotPassword(body == null ? null : body.email());
+        return Response.noContent().build();
+    }
+
+    @POST
+    @Path("/reset-password")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response resetPassword(TokenPasswordRequest body) {
+        auth.resetPassword(body == null ? null : body.token(), body == null ? null : body.password());
+        return Response.noContent().build();
     }
 
     static Response withSession(Session s) {

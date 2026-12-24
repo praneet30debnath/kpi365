@@ -9,6 +9,10 @@ public final class AuthDtos {
 
     private AuthDtos() {}
 
+    public record TokenPasswordRequest(String token, String password) {}
+
+    public record EmailRequest(String email) {}
+
     public record LoginRequest(String email, String password) {}
 
     public record UserView(UUID id, String name, String email, UUID companyId,

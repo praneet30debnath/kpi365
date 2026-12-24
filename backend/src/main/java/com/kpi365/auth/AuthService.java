@@ -17,6 +17,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.util.UUID;
+
 @ApplicationScoped
 public class AuthService {
 
@@ -28,6 +30,56 @@ public class AuthService {
     @Inject PasswordHasher hasher;
     @Inject TokenService tokens;
     @Inject CurrentPrincipal principal;
+    @Inject OneTimeTokenService oneTimeTokens;
+    @Inject InviteService invites;
+
+    public static final int MIN_PASSWORD_LENGTH = 8;
+
+    @Transactional
+    @SystemScoped
+    public Session acceptInvite(String rawToken, String password) {
+        requireStrongPassword(password);
+        UUID userId = oneTimeTokens.consume(rawToken, OneTimeToken.Purpose.INVITE);
+        AppUser user = AppUser.findById(userId);
+        if (user == null || user.status != UserStatus.INVITED) {
+            throw ApiException.badRequest("INVALID_TOKEN", "This link is invalid or has expired");
+        }
+        requireActiveCompany(user);
+        user.passwordHash = hasher.hash(password);
+        user.status = UserStatus.ACTIVE;
+        return userSession(user);
+    }
+
+    /** Always succeeds silently, so it cannot be used to discover which emails have accounts. */
+    @Transactional
+    @SystemScoped
+    public void forgotPassword(String email) {
+        String normalized = Emails.normalize(email);
+        if (normalized == null || normalized.isEmpty()) return;
+        AppUser user = AppUser.findByEmail(normalized);
+        if (user != null && user.status == UserStatus.ACTIVE) {
+            invites.sendPasswordReset(user);
+        }
+    }
+
+    @Transactional
+    @SystemScoped
+    public void resetPassword(String rawToken, String password) {
+        requireStrongPassword(password);
+        UUID userId = oneTimeTokens.consume(rawToken, OneTimeToken.Purpose.PASSWORD_RESET);
+        AppUser user = AppUser.findById(userId);
+        if (user == null || user.status != UserStatus.ACTIVE) {
+            throw ApiException.badRequest("INVALID_TOKEN", "This link is invalid or has expired");
+        }
+        user.passwordHash = hasher.hash(password);
+        tokens.revokeAllFor(user.id);
+    }
+
+    private static void requireStrongPassword(String password) {
+        if (password == null || password.length() < MIN_PASSWORD_LENGTH) {
+            throw ApiException.badRequest("WEAK_PASSWORD", "Password must be at least " + MIN_PASSWORD_LENGTH + " characters");
+        }
+    }
 
     @PostConstruct
     void init() {
