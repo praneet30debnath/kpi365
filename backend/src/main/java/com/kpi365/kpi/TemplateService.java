@@ -83,6 +83,132 @@ public class TemplateService {
         t.delete();
     }
 
+    static final int MAX_FIELDS = 30;
+
+    /**
+     * Replaces every field of a draft, in the given order. All problems are collected and reported together.
+     * Weights need not total 100 yet; that is enforced when publishing.
+     */
+    @Transactional
+    @TenantScoped
+    @SuppressWarnings("unchecked")
+    public TemplateView replaceFields(UUID id, Map<String, Object> body) {
+        KpiTemplate t = requireDraft(id);
+        checkRowVersion(t, body);
+        if (!(body.get("fields") instanceof List<?> raw)) throw invalid("fields", "is required");
+
+        List<Map<String, Object>> errors = new ArrayList<>();
+        if (raw.size() > MAX_FIELDS) {
+            errors.add(fieldError(-1, "fields", "at most " + MAX_FIELDS + " fields"));
+        }
+        List<KpiField> parsed = new ArrayList<>();
+        for (int i = 0; i < raw.size(); i++) {
+            Map<String, Object> in = raw.get(i) instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+            parsed.add(parseField(t, i, in, errors));
+        }
+        if (!errors.isEmpty()) {
+            throw new ApiException(400, "VALIDATION_FAILED", "Some fields are invalid", new ArrayList<>(errors));
+        }
+
+        int before = fieldsOf(t.id).size();
+        KpiField.delete("templateId", t.id);
+        KpiField.flush();
+        parsed.forEach(f -> f.persist());
+        // fields live in another table: bump the template so concurrent edits of the draft conflict
+        KpiTemplate.update("rowVersion = rowVersion + 1 where id = ?1", t.id);
+        int total = parsed.stream().mapToInt(f -> f.weight).sum();
+        record(t, "TEMPLATE_FIELDS_REPLACED", Map.of("count", before), Map.of("count", parsed.size(), "weightTotal", total));
+        KpiTemplate.getEntityManager().refresh(t);
+        return view(t, true);
+    }
+
+    private KpiField parseField(KpiTemplate t, int index, Map<String, Object> in, List<Map<String, Object>> errors) {
+        KpiField f = new KpiField();
+        f.companyId = t.companyId;
+        f.templateId = t.id;
+        f.position = index;
+
+        String name = asString(in.get("name"));
+        f.name = name == null ? "" : name.trim();
+        if (f.name.isEmpty() || f.name.length() > 120) errors.add(fieldError(index, "name", "must be 1–120 characters"));
+        f.description = blankToNull(asString(in.get("description")));
+
+        f.type = parseEnum(FieldType.class, in.get("type"));
+        if (f.type == null) errors.add(fieldError(index, "type", "must be RATING_1_5, YES_NO or NUMERIC"));
+
+        if (in.get("weight") instanceof Number w && w.doubleValue() == w.intValue() && w.intValue() >= 1 && w.intValue() <= 100) {
+            f.weight = w.intValue();
+        } else {
+            errors.add(fieldError(index, "weight", "must be a whole number from 1 to 100"));
+        }
+
+        boolean hasUnit = in.get("unit") != null, hasLabel = in.get("unitLabel") != null;
+        boolean hasDirection = in.get("direction") != null, hasBands = in.get("bands") != null;
+
+        if (f.type == FieldType.NUMERIC) {
+            f.unit = parseEnum(Unit.class, in.get("unit"));
+            if (f.unit == null) errors.add(fieldError(index, "unit", "is required for numeric fields (INR, PERCENT, COUNT, HOURS, CUSTOM)"));
+            f.unitLabel = blankToNull(asString(in.get("unitLabel")));
+            if (f.unit == Unit.CUSTOM && f.unitLabel == null) errors.add(fieldError(index, "unitLabel", "is required for a custom unit"));
+            if (f.unit != Unit.CUSTOM) f.unitLabel = null;
+
+            f.direction = hasDirection ? parseEnum(Direction.class, in.get("direction")) : Direction.HIGHER_BETTER;
+            if (f.direction == null) errors.add(fieldError(index, "direction", "must be HIGHER_BETTER or LOWER_BETTER"));
+
+            com.kpi365.kpi.scoring.Bands bands = hasBands ? parseBands(in.get("bands")) : com.kpi365.kpi.scoring.Bands.DEFAULT;
+            if (bands == null) {
+                errors.add(fieldError(index, "bands", "must have numeric min5, min4, min3 and min2"));
+            } else if (!bands.problems().isEmpty()) {
+                errors.add(fieldError(index, "bands", String.join("; ", bands.problems())));
+            } else {
+                f.setBands(bands);
+            }
+        } else if (f.type != null) {
+            for (String k : List.of("unit", "unitLabel", "direction", "bands")) {
+                boolean present = switch (k) {
+                    case "unit" -> hasUnit;
+                    case "unitLabel" -> hasLabel;
+                    case "direction" -> hasDirection;
+                    default -> hasBands;
+                };
+                if (present) errors.add(fieldError(index, k, "only applies to numeric fields"));
+            }
+        }
+        return f;
+    }
+
+    private static com.kpi365.kpi.scoring.Bands parseBands(Object o) {
+        if (!(o instanceof Map<?, ?> m)) return null;
+        java.math.BigDecimal[] v = new java.math.BigDecimal[4];
+        String[] keys = {"min5", "min4", "min3", "min2"};
+        for (int i = 0; i < 4; i++) {
+            Object x = m.get(keys[i]);
+            if (x instanceof Number n) {
+                v[i] = new java.math.BigDecimal(n.toString());
+            } else if (x != null) {
+                return null;
+            }
+        }
+        return new com.kpi365.kpi.scoring.Bands(v[0], v[1], v[2], v[3]);
+    }
+
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, Object o) {
+        if (o == null) return null;
+        try {
+            return Enum.valueOf(type, o.toString().trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static Map<String, Object> fieldError(int index, String field, String message) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        if (index >= 0) m.put("index", index);
+        m.put("field", field);
+        m.put("message", message);
+        return m;
+    }
+
     // ---- shared helpers (used by later tasks too) ----
 
     KpiTemplate require(UUID id) {

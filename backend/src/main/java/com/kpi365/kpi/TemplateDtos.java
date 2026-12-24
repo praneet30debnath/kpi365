@@ -18,8 +18,16 @@ public final class TemplateDtos {
                             String unitLabel, int weight, Direction direction, Bands bands) {
 
         static FieldView of(KpiField f) {
+            Bands b = f.bands();
+            Bands plain = b == null ? null : new Bands(plain(b.min5()), plain(b.min4()), plain(b.min3()), plain(b.min2()));
             return new FieldView(f.id, f.position, f.name, f.description, f.type, f.unit, f.unitLabel, f.weight,
-                    f.direction, f.bands());
+                    f.direction, plain);
+        }
+
+        /** 100.00 → 100, 92.50 → 92.5, so the JSON shows the number the admin typed. */
+        static java.math.BigDecimal plain(java.math.BigDecimal v) {
+            java.math.BigDecimal s = v.stripTrailingZeros();
+            return s.scale() < 0 ? s.setScale(0) : s;
         }
     }
 

@@ -45,6 +45,13 @@ public class TemplateResource {
         return templates.update(id, body);
     }
 
+    @PUT
+    @Path("/{id}/fields")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public TemplateView replaceFields(@PathParam("id") UUID id, Map<String, Object> body) {
+        return templates.replaceFields(id, body);
+    }
+
     @DELETE
     @Path("/{id}")
     public Response delete(@PathParam("id") UUID id) {
