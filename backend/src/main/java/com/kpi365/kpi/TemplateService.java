@@ -301,6 +301,23 @@ public class TemplateService {
                 + ") is already published for this role and department; archive it or edit that one instead");
     }
 
+    @Inject TemplateResolver resolver;
+
+    /** Every non-deactivated person in the company and the published template that applies to them (or none). */
+    @Transactional
+    @TenantScoped
+    public List<TemplateDtos.CoverageRow> coverage() {
+        Map<String, KpiTemplate> byKey = resolver.publishedByKey();
+        List<com.kpi365.users.AppUser> users = com.kpi365.users.AppUser.list(
+                "companyId = ?1 and status <> ?2 order by lower(name)",
+                principal.requireCompanyId(), com.kpi365.users.UserStatus.DEACTIVATED);
+        return users.stream().map(u -> {
+            KpiTemplate t = TemplateResolver.pick(byKey, u.roleTitle, u.department);
+            return new TemplateDtos.CoverageRow(u.id, u.name, u.roleTitle, u.department,
+                    TemplateResolver.idOf(t), t == null ? null : t.name);
+        }).toList();
+    }
+
     // ---- shared helpers (used by later tasks too) ----
 
     KpiTemplate require(UUID id) {

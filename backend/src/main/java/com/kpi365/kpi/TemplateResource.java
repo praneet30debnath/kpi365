@@ -33,6 +33,12 @@ public class TemplateResource {
     }
 
     @GET
+    @Path("/coverage")
+    public List<TemplateDtos.CoverageRow> coverage() {
+        return templates.coverage();
+    }
+
+    @GET
     @Path("/{id}")
     public TemplateView get(@PathParam("id") UUID id) {
         return templates.get(id);

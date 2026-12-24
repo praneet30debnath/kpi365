@@ -31,6 +31,9 @@ public final class TemplateDtos {
         }
     }
 
+    public record CoverageRow(UUID userId, String name, String roleTitle, String department, UUID templateId,
+                              String templateName) {}
+
     /** {@code fields} is null in list responses. */
     public record TemplateView(UUID id, UUID familyId, int versionNo, String name, String roleTitle, String department,
                                TemplateStatus status, Instant publishedAt, int rowVersion, int weightTotal,
