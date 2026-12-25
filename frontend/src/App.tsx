@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { homeFor, useAuth } from './auth/AuthContext';
 import { LoginPage } from './auth/LoginPage';
+import { AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
 
 function RequireSignIn({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -28,6 +29,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/accept-invite" element={<AcceptInvitePage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/reviews/mine" element={<RequireSignIn><Title order={1}>My reviews</Title></RequireSignIn>} />
       <Route path="/platform" element={<RequireSignIn><Title order={1}>Companies</Title></RequireSignIn>} />
       <Route path="*" element={<Home />} />

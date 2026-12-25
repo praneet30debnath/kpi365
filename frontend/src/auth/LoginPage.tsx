@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Anchor, Button, PasswordInput, Stack, TextInput } from '@mantine/core';
+import { Alert, Anchor, Button, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { homeFor, useAuth } from './AuthContext';
 import { AuthLayout } from './AuthLayout';
@@ -13,6 +13,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const notice = (location.state as { notice?: string } | null)?.notice;
 
   if (user) return <Navigate to={(location.state as { from?: string } | null)?.from ?? homeFor(user)} replace />;
 
@@ -34,6 +35,7 @@ export function LoginPage() {
     <AuthLayout title="Sign in">
       <form onSubmit={submit} noValidate>
         <Stack gap="md">
+          {notice && !error && <Alert color="teal" variant="light">{notice}</Alert>}
           <ErrorAlert error={error} />
           <TextInput label="Email" type="email" autoComplete="email" required value={email}
                      onChange={(e) => setEmail(e.currentTarget.value)} />
