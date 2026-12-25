@@ -176,6 +176,8 @@ public class ApprovalService {
         if (r.state != ReviewState.RATED) r.state = Workflow.next(r.state, Workflow.Action.APPROVE_LAST);
         r.ratedAt = Instant.now();
         r.challengeDeadline = r.ratedAt.plus(Duration.ofDays(c.challengeWindowDays == null ? 7 : c.challengeWindowDays));
+        record(r, "REVIEW_RATED", Map.of("state", ReviewState.IN_APPROVAL),
+                Map.of("state", r.state, "finalScore", r.finalScore, "challengeDeadline", r.challengeDeadline.toString()));
         notifier.rated(r);
     }
 

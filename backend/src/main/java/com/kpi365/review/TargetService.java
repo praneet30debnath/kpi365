@@ -86,10 +86,13 @@ public class TargetService {
         Review r = ReviewSupport.lockReview(reviewId, principal.requireCompanyId());
         if (!principal.requireUserId().equals(r.employeeId)) throw ReviewReader.notFound();
         if (r.targetsAcknowledgedAt == null && r.state != ReviewState.CANCELLED) {
-            r.targetsAcknowledgedAt = Instant.now();
+            Instant now = Instant.now();
+            // a plain update, so the rater's or Admin's open form (same rowVersion) stays valid
+            Review.getEntityManager().createNativeQuery("update review set targets_acknowledged_at = :t where id = :id")
+                    .setParameter("t", now).setParameter("id", r.id).executeUpdate();
+            Review.getEntityManager().refresh(r);
             audit.record(r.companyId, AuditService.ACTOR_USER, r.employeeId, "REVIEW", r.id, "TARGETS_ACKNOWLEDGED",
-                    null, Map.of("at", r.targetsAcknowledgedAt.toString()));
-            Review.flush();
+                    null, Map.of("at", now.toString()));
         }
         return reader.viewFor(r);
     }

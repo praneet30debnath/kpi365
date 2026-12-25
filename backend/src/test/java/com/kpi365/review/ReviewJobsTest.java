@@ -1,6 +1,7 @@
 package com.kpi365.review;
 
 import com.kpi365.support.ReviewFixture;
+import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,5 +73,29 @@ class ReviewJobsTest {
         f.exec("update review_cycle set rating_deadline = current_date - 1, start_date = current_date - 30 "
                 + "where id = ?::uuid", cycle);
         assertEquals(2, jobs.sendReminders()); // overdue keeps reminding, once a day
+    }
+
+    /** Fails to notify one employee, as if that review's processing broke. */
+    static class FailingNotifier extends ReviewNotifier {
+        final UUID failFor;
+
+        FailingNotifier(UUID failFor) {
+            this.failFor = failFor;
+        }
+
+        @Override
+        public void finalized(Review r) {
+            if (r.employeeId.equals(failFor)) throw new IllegalStateException("mail down");
+        }
+    }
+
+    // Final review: one review that fails must not stop the others (in any company) from being finalized
+    @Test
+    void autoFinalize_oneFailure_othersStillFinalized() {
+        f.exec("update review set challenge_deadline = now() - interval '1 day' where id = ?", notYet);
+        QuarkusMock.installMockForType(new FailingNotifier(f.emp1), ReviewNotifier.class);
+        assertEquals(1, jobs.autoFinalize());
+        assertEquals("RATED", f.scalar("select state from review where id = ?", expired));
+        assertEquals("FINAL", f.scalar("select state from review where id = ?", notYet));
     }
 }

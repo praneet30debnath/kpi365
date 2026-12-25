@@ -58,7 +58,7 @@ public class OutcomeService {
         d.round = r.round;
         d.reason = reason;
         AppUser rater = r.raterId == null ? null : AppUser.findById(r.raterId);
-        d.skipLevelId = rater == null ? null : rater.managerId;
+        d.skipLevelId = rater == null || r.employeeId.equals(rater.managerId) ? null : rater.managerId;
         d.persist();
         r.state = next;
         r.challengeUsed = true;
@@ -137,7 +137,8 @@ public class OutcomeService {
             throw ApiException.forbidden("OWN_REVIEW", "You cannot reopen your own review");
         }
         checkRowVersion(r.rowVersion, body);
-        CycleService.requireOpen(ReviewSupport.cycleOf(r));
+        // share-lock the cycle: a close in progress finishes first, and none can start until this commits
+        CycleService.requireOpen(ReviewCycle.findById(r.cycleId, jakarta.persistence.LockModeType.PESSIMISTIC_READ));
         ReviewState next = Workflow.next(r.state, Workflow.Action.REOPEN);
         Object reasonValue = body.get("reason");
         String reason = reasonValue instanceof String s ? s.trim() : "";

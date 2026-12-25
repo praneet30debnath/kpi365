@@ -23,6 +23,7 @@ import java.util.UUID;
 public class ReviewJobs {
 
     static final int REMIND_DAYS_BEFORE = 2;
+    private static final org.jboss.logging.Logger LOG = org.jboss.logging.Logger.getLogger(ReviewJobs.class);
 
     @Inject EntityManager em;
     @Inject AuditService audit;
@@ -42,14 +43,26 @@ public class ReviewJobs {
     /** RATED reviews whose challenge window has closed become FINAL. Returns how many. */
     public int autoFinalize() {
         int n = 0;
-        for (UUID id : self.expiredIds()) if (self.finalizeOne(id)) n++;
+        for (UUID id : self.expiredIds()) {
+            try {
+                if (self.finalizeOne(id)) n++;
+            } catch (RuntimeException e) {
+                LOG.errorf(e, "Could not auto-finalize review %s; will retry next run", id);
+            }
+        }
         return n;
     }
 
     /** One email per DRAFT review per UTC day, from two days before the rating deadline. Returns how many. */
     public int sendReminders() {
         int n = 0;
-        for (UUID id : self.dueIds()) if (self.remindOne(id)) n++;
+        for (UUID id : self.dueIds()) {
+            try {
+                if (self.remindOne(id)) n++;
+            } catch (RuntimeException e) {
+                LOG.errorf(e, "Could not send a reminder for review %s", id);
+            }
+        }
         return n;
     }
 

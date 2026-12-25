@@ -119,7 +119,10 @@ class TargetTest {
 
     @Test
     void acknowledgeTwice_keepsFirstTime() {
+        int before = rowVersion();
         f.as(f.emp1).post("/api/reviews/" + review + "/acknowledge-targets").then().statusCode(200);
+        // Final review: acknowledging must not make the rater's open form stale
+        assertEquals(before, rowVersion());
         Object first = f.scalar("select targets_acknowledged_at from review where id = ?", review);
         f.as(f.emp1).post("/api/reviews/" + review + "/acknowledge-targets").then().statusCode(200);
         assertEquals(first, f.scalar("select targets_acknowledged_at from review where id = ?", review));

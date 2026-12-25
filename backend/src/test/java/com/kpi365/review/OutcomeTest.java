@@ -195,4 +195,16 @@ class OutcomeTest {
         post(f.emp1, "accept", Map.of()).then().statusCode(200);
         post(f.hr, "reopen", Map.of()).then().statusCode(400).body("code", is("REASON_REQUIRED"));
     }
+
+    // Final review: a rater who reports to the employee must not make the employee their own skip-level
+    @Test
+    void challenge_skipLevelNeverTheEmployee() {
+        UUID bossReview = f.reviewOf(cycle, f.boss);
+        f.exec("update review set rater_id = ?, state = 'RATED', challenge_deadline = now() + interval '7 days' "
+                + "where id = ?", f.mgr, bossReview); // mgr reports to boss
+        int v = ((Number) f.scalar("select row_version from review where id = ?", bossReview)).intValue();
+        f.as(f.boss).body(Map.of("rowVersion", v, "reason", "Unfair")).post("/api/reviews/" + bossReview + "/challenge")
+                .then().statusCode(200);
+        assertNull(f.scalar("select skip_level_id from dispute where review_id = ?", bossReview));
+    }
 }

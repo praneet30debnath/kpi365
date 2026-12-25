@@ -50,11 +50,19 @@ public class ReviewLifecycle {
 
     /** Their pending steps go to the next active person above them, or are skipped when there is no one. */
     private void moveApprovalSteps(AppUser user) {
-        List<ApprovalStep> pending = ApprovalStep.list("approverId = ?1 and companyId = ?2 and decision = ?3",
-                user.id, user.companyId, Decision.PENDING);
-        for (ApprovalStep step : pending) {
-            Review r = ReviewSupport.lockReview(step.reviewId, user.companyId);
-            if (r.state != ReviewState.IN_APPROVAL || step.round != r.round) continue;
+        // Only ids here: the steps themselves are read after the review is locked, so a concurrent approve that
+        // committed first is seen, never overwritten.
+        List<UUID> reviewIds = ApprovalStep.getEntityManager().createQuery(
+                        "select distinct s.reviewId from ApprovalStep s where s.approverId = :u and s.companyId = :c "
+                                + "and s.decision = :d", UUID.class)
+                .setParameter("u", user.id).setParameter("c", user.companyId).setParameter("d", Decision.PENDING)
+                .getResultList();
+        for (UUID reviewId : reviewIds) {
+            Review r = ReviewSupport.lockReview(reviewId, user.companyId);
+            if (r.state != ReviewState.IN_APPROVAL) continue;
+            ApprovalStep step = ApprovalStep.find("reviewId = ?1 and round = ?2 and approverId = ?3 and decision = ?4",
+                    r.id, r.round, user.id, Decision.PENDING).firstResult();
+            if (step == null) continue;
             ApprovalStep current = ApprovalService.nextPending(r);
             Set<UUID> inChain = new HashSet<>();
             ApprovalStep.<ApprovalStep>list("reviewId = ?1 and round = ?2", r.id, r.round)

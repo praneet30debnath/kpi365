@@ -125,6 +125,9 @@ class ApprovalTest {
         f.exec("update review_cycle set approval_levels = 0 where id = ?::uuid", cycle);
         rateFully();
         submit().then().statusCode(200).body("state", is("RATED")).body("approvals", hasSize(0));
+        // Final review: every transition has an audit row, including the move to RATED
+        assertEquals(1, f.count("select count(*) from audit_event where action = 'REVIEW_RATED' and entity_id = ? "
+                + "and after_json->>'state' = 'RATED'", review));
     }
 
     @Test
