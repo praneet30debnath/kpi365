@@ -6,6 +6,7 @@ import { AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage } from './auth/
 import { AppShell } from './layout/AppShell';
 import { Page } from './layout/Page';
 import { CompaniesPage } from './platform/CompaniesPage';
+import { EmployeesPage } from './admin/EmployeesPage';
 
 type Role = 'platform' | 'admin' | 'member';
 
@@ -49,7 +50,7 @@ export function AppRoutes() {
           <Route path="/approvals" element={<Page title="Approvals" />} />
         </Route>
         <Route element={<RequireRole role="admin" />}>
-          <Route path="/admin/employees" element={<Page title="Employees" />} />
+          <Route path="/admin/employees" element={<EmployeesPage />} />
           <Route path="/admin/templates" element={<Page title="KPI templates" />} />
           <Route path="/admin/cycles" element={<Page title="Review cycles" />} />
           <Route path="/admin/disputes" element={<Page title="Disputes" />} />

@@ -1,0 +1,27 @@
+.file {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--k-line);
+  border-radius: 8px;
+  background: var(--k-surface);
+  color: var(--k-ink);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.file::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--k-line);
+  border-radius: 6px;
+  background: var(--k-panel);
+  color: var(--k-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.file:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}

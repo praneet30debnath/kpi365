@@ -1,0 +1,10 @@
+.person {
+  display: block;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+}
+
+.person:hover p:first-child {
+  color: var(--mantine-primary-color-filled);
+}
