@@ -117,6 +117,14 @@ class ScoreCalculatorTest {
     }
 
     @Test
+    void finalScore_fromWeightedPairs() {
+        assertEquals(d("3.60"), ScoreCalculator.finalScore(java.util.List.of(
+                new ScoreCalculator.WeightedScore(50, 5),
+                new ScoreCalculator.WeightedScore(30, 3),
+                new ScoreCalculator.WeightedScore(20, 1))));
+    }
+
+    @Test
     void finalScore_allFives_isFive() {
         Map<FieldDef, Integer> scores = new LinkedHashMap<>();
         scores.put(rating(60), 5);

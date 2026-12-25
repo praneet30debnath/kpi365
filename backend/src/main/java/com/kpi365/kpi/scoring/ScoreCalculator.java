@@ -4,6 +4,7 @@ import com.kpi365.kpi.Direction;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -78,13 +79,18 @@ public final class ScoreCalculator {
         }
     }
 
+    public record WeightedScore(int weight, int score) {}
+
     /** Σ(score × weight) ÷ 100, two decimals. */
+    public static BigDecimal finalScore(List<WeightedScore> scores) {
+        long sum = 0;
+        for (WeightedScore s : scores) sum += (long) s.score() * s.weight();
+        return BigDecimal.valueOf(sum).divide(HUNDRED, 2, RoundingMode.HALF_UP);
+    }
+
     public static BigDecimal finalScore(Map<FieldDef, Integer> fieldScores) {
-        BigDecimal sum = BigDecimal.ZERO;
-        for (Map.Entry<FieldDef, Integer> e : fieldScores.entrySet()) {
-            sum = sum.add(BigDecimal.valueOf((long) e.getValue() * e.getKey().weight()));
-        }
-        return sum.divide(HUNDRED, 2, RoundingMode.HALF_UP);
+        return finalScore(fieldScores.entrySet().stream()
+                .map(e -> new WeightedScore(e.getKey().weight(), e.getValue())).toList());
     }
 
     private static ScoringException missing() {
