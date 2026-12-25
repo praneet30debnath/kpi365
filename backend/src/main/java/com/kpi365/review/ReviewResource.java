@@ -21,6 +21,8 @@ public class ReviewResource {
     @Inject ReviewReader reader;
     @Inject CycleService cycles;
     @Inject TargetService targets;
+    @Inject MarkService marks;
+    @Inject ApprovalService approvals;
 
     @GET
     @Path("/mine")
@@ -73,5 +75,35 @@ public class ReviewResource {
     @Path("/{id}/acknowledge-targets")
     public ReviewView acknowledgeTargets(@PathParam("id") UUID id) {
         return targets.acknowledge(id);
+    }
+
+    // --- rating and approval ---
+
+    @PUT
+    @Path("/{id}/marks")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView saveMarks(@PathParam("id") UUID id, Map<String, Object> body) {
+        return marks.save(id, body);
+    }
+
+    @POST
+    @Path("/{id}/submit")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView submit(@PathParam("id") UUID id, Map<String, Object> body) {
+        return approvals.submit(id, body);
+    }
+
+    @POST
+    @Path("/{id}/approve")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView approve(@PathParam("id") UUID id, Map<String, Object> body) {
+        return approvals.approve(id, body);
+    }
+
+    @POST
+    @Path("/{id}/send-back")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView sendBack(@PathParam("id") UUID id, Map<String, Object> body) {
+        return approvals.sendBack(id, body);
     }
 }

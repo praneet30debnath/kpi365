@@ -3,6 +3,7 @@ package com.kpi365.review;
 import com.kpi365.review.ReviewDtos.CreateCycleRequest;
 import com.kpi365.review.ReviewDtos.CycleOverview;
 import com.kpi365.review.ReviewDtos.CycleView;
+import io.quarkus.security.Authenticated;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -23,6 +24,7 @@ public class CycleResource {
     @Inject CycleService cycles;
     @Inject ReviewReader reader;
     @Inject TargetService targets;
+    @Inject MarkService marks;
 
     public record ImportResult(int updated) {}
 
@@ -98,5 +100,15 @@ public class CycleResource {
             MediaType.APPLICATION_OCTET_STREAM})
     public ImportResult importTargets(@PathParam("id") UUID id, @QueryParam("reason") String reason, byte[] body) {
         return new ImportResult(targets.importCsv(id, body, reason));
+    }
+
+    /** Any rater, not only Admins: rows are accepted only for reviews the uploader rates. */
+    @POST
+    @Path("/{id}/actuals/import")
+    @Authenticated
+    @Consumes({"text/csv", "application/csv", "application/vnd.ms-excel", MediaType.TEXT_PLAIN,
+            MediaType.APPLICATION_OCTET_STREAM})
+    public ImportResult importActuals(@PathParam("id") UUID id, byte[] body) {
+        return new ImportResult(marks.importCsv(id, body));
     }
 }

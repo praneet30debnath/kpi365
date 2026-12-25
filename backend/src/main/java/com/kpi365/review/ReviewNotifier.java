@@ -33,4 +33,22 @@ public class ReviewNotifier {
     String link(Review r) {
         return baseUrl + "/reviews/" + r.id;
     }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void submitted(Review r, UUID approver) {
+        send(approver, "A KPI rating is waiting for your approval",
+                "A rating was submitted and you are the next approver. Review it here:", r);
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void rated(Review r) {
+        send(r.employeeId, "Your KPI rating is ready",
+                "Your rating has been approved. You can accept it or raise a challenge before the deadline:", r);
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void sentBack(Review r) {
+        send(r.raterId, "A KPI rating was sent back to you",
+                "An approver sent your rating back with a comment. Update it and submit again:", r);
+    }
 }

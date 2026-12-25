@@ -72,4 +72,12 @@ final class ReviewSupport {
         if (n.stripTrailingZeros().scale() > 4) throw new IllegalArgumentException("can have at most 4 decimals");
         return n.stripTrailingZeros().scale() < 0 ? n.setScale(0) : n.stripTrailingZeros();
     }
+
+    /**
+     * Moves the review's version now, for changes that only touch its items or steps, so a client holding the old
+     * rowVersion gets STALE_VERSION.
+     */
+    static void touch(Review r) {
+        Review.getEntityManager().lock(r, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+    }
 }

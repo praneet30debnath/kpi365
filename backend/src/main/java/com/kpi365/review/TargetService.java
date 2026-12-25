@@ -178,8 +178,7 @@ public class TargetService {
         if (reason != null) afterJson.put("reason", reason);
         audit.record(r.companyId, AuditService.ACTOR_USER, principal.requireUserId(), "REVIEW", r.id, "TARGETS_SET",
                 Map.of("targets", before), afterJson);
-        // items changed, not the review row: bump its version anyway so concurrent editors see a stale version
-        Review.getEntityManager().lock(r, jakarta.persistence.LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        ReviewSupport.touch(r);
         notifier.targetsSet(r);
     }
 
