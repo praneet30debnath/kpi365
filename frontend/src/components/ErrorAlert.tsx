@@ -10,9 +10,15 @@ export function ErrorAlert({ error, title }: { error: unknown; title?: string })
     ? (error.details ?? []).filter((d): d is { row: number; message: string } =>
       typeof d === 'object' && d !== null && 'row' in d)
     : [];
+  const notes = error instanceof ApiError ? (error.details ?? []).filter((d): d is string => typeof d === 'string') : [];
   return (
     <Alert color="red" variant="light" icon={<IconAlertCircle size={18} />} title={title} role="alert">
       {message}
+      {notes.length > 0 && (
+        <List size="sm" mt="xs" spacing={2}>
+          {notes.map((n, i) => <List.Item key={i}>{n}</List.Item>)}
+        </List>
+      )}
       {rows.length > 0 && (
         <List size="sm" mt="xs" spacing={2}>
           {rows.map((r, i) => (

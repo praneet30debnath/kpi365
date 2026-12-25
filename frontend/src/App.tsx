@@ -9,6 +9,9 @@ import { CompaniesPage } from './platform/CompaniesPage';
 import { EmployeesPage } from './admin/EmployeesPage';
 import { TemplatesPage } from './admin/TemplatesPage';
 import { TemplateEditPage } from './admin/TemplateEditPage';
+import { CyclesPage } from './admin/CyclesPage';
+import { CyclePage } from './admin/CyclePage';
+import { SettingsPage } from './admin/SettingsPage';
 
 type Role = 'platform' | 'admin' | 'member';
 
@@ -55,9 +58,10 @@ export function AppRoutes() {
           <Route path="/admin/employees" element={<EmployeesPage />} />
           <Route path="/admin/templates" element={<TemplatesPage />} />
           <Route path="/admin/templates/:id" element={<TemplateEditPage />} />
-          <Route path="/admin/cycles" element={<Page title="Review cycles" />} />
+          <Route path="/admin/cycles" element={<CyclesPage />} />
+          <Route path="/admin/cycles/:id" element={<CyclePage />} />
           <Route path="/admin/disputes" element={<Page title="Disputes" />} />
-          <Route path="/admin/settings" element={<Page title="Settings" />} />
+          <Route path="/admin/settings" element={<SettingsPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Home />} />

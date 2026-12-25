@@ -1,0 +1,38 @@
+/* The five states as one strip: counts read left to right in the order reviews move. */
+.pipeline {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--k-panel);
+  border: 1px solid var(--k-line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.stage {
+  padding: 14px 18px;
+  border-right: 1px solid var(--k-line);
+  transition: background-color 140ms;
+}
+
+.stage:last-child {
+  border-right: 0;
+}
+
+.stage:hover {
+  background: var(--mantine-color-default-hover);
+}
+
+.stage[data-active] {
+  background: color-mix(in srgb, var(--mantine-primary-color-filled) 10%, transparent);
+  box-shadow: inset 0 -3px 0 var(--mantine-primary-color-filled);
+}
+
+@media (max-width: 36em) {
+  .pipeline {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stage {
+    border-bottom: 1px solid var(--k-line);
+  }
+}
