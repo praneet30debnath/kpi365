@@ -21,6 +21,7 @@ import java.util.UUID;
 public class CycleResource {
 
     @Inject CycleService cycles;
+    @Inject ReviewReader reader;
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
@@ -71,5 +72,13 @@ public class CycleResource {
     @Path("/{id}/overview")
     public CycleOverview overview(@PathParam("id") UUID id) {
         return cycles.overview(id);
+    }
+
+    @GET
+    @Path("/{id}/reviews")
+    public List<ReviewDtos.ReviewSummary> reviews(@PathParam("id") UUID id, @QueryParam("state") ReviewState state,
+                                                  @QueryParam("needsRater") Boolean needsRater,
+                                                  @QueryParam("needsTemplate") Boolean needsTemplate) {
+        return reader.adminList(id, state, needsRater, needsTemplate);
     }
 }
