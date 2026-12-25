@@ -1,0 +1,26 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--mantine-spacing-lg);
+  align-items: start;
+}
+
+/* The score and "your move" stay in view while scrolling a long list of KPIs. */
+.side {
+  position: sticky;
+  top: calc(56px + var(--mantine-spacing-lg));
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+}
+
+@media (max-width: 62em) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    position: static;
+    order: -1;
+  }
+}

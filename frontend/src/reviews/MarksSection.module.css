@@ -1,0 +1,20 @@
+.kpi {
+  transition: border-color 160ms;
+}
+
+.kpi[data-error] {
+  border-color: var(--mantine-color-red-6);
+}
+
+.comment {
+  padding-left: 12px;
+  border-left: 3px solid var(--k-line);
+  color: var(--k-ink);
+  white-space: pre-wrap;
+}
+
+.quietLabel {
+  font-size: 0.8125rem;
+  color: var(--k-ink-soft);
+  font-weight: 500;
+}

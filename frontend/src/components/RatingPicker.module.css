@@ -1,0 +1,35 @@
+.group {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.tile {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--k-line);
+  border-radius: 8px;
+  background: var(--k-panel);
+  color: var(--k-ink);
+  font: inherit;
+  font-family: var(--mantine-font-family-headings);
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms, border-color 140ms, color 140ms, transform 140ms;
+}
+
+.tile:hover {
+  border-color: var(--k-ink-soft);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: 2px;
+}
+
+.tile[data-checked] {
+  background: var(--k-tile);
+  border-color: var(--k-tile);
+  color: #fff;
+  transform: translateY(-1px);
+}

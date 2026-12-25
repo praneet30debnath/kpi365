@@ -12,6 +12,7 @@ import { TemplateEditPage } from './admin/TemplateEditPage';
 import { CyclesPage } from './admin/CyclesPage';
 import { CyclePage } from './admin/CyclePage';
 import { SettingsPage } from './admin/SettingsPage';
+import { ReviewPage } from './reviews/ReviewPage';
 
 type Role = 'platform' | 'admin' | 'member';
 
@@ -53,6 +54,7 @@ export function AppRoutes() {
           <Route path="/reviews/mine" element={<Page title="My reviews" />} />
           <Route path="/team" element={<Page title="My team" />} />
           <Route path="/approvals" element={<Page title="Approvals" />} />
+          <Route path="/reviews/:id" element={<ReviewPage />} />
         </Route>
         <Route element={<RequireRole role="admin" />}>
           <Route path="/admin/employees" element={<EmployeesPage />} />
