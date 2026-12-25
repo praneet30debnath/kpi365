@@ -39,7 +39,7 @@ test('companies_createShowsInTable', async () => {
   await userEvent.click(within(dialog).getByRole('button', { name: 'Create company' }));
   expect(await screen.findByRole('cell', { name: 'Globex' })).toBeInTheDocument();
   expect(calls).toContain('create Globex Hank Scorpio hank@globex.com');
-  expect(await screen.findByText(/Invite sent to hank@globex.com/)).toBeInTheDocument();
+  expect(await screen.findByText(/Invite ready for hank@globex.com/)).toBeInTheDocument();
 });
 
 test('companies_suspendAsksFirst', async () => {
@@ -59,4 +59,21 @@ test('companies_tableScrollsInsideItsPanel', async () => {
   renderAs(people.owner, '/platform');
   const table = (await screen.findByRole('cell', { name: 'Acme' })).closest('table')!;
   expect(table.closest('[data-table-panel]')).toHaveStyle({ overflowX: 'auto' });
+});
+
+// On a phone each company is a card with its actions visible, not a squeezed table
+test('companies_phone_showsCards', async () => {
+  const matchMedia = window.matchMedia;
+  window.matchMedia = ((q: string) => ({ ...matchMedia(q), matches: q.includes('max-width') })) as typeof window.matchMedia;
+  try {
+    companiesApi([{ id: 'c1', name: 'Samadhaan', status: 'ACTIVE', userCount: 1, createdAt: '2026-12-25T10:00:00Z' }]);
+    renderAs(people.owner, '/platform');
+    const card = (await screen.findByText('Samadhaan')).closest('[data-company-card]')!;
+    expect(card).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByText('Active')).toBeInTheDocument();
+    expect(within(card as HTMLElement).getByRole('button', { name: 'Suspend Samadhaan' })).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  } finally {
+    window.matchMedia = matchMedia;
+  }
 });

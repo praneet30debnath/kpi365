@@ -28,7 +28,9 @@ const LOOK: Record<string, { label: string; color: string; variant?: string }> =
 export function StateBadge({ state }: { state: string }) {
   const look = LOOK[state] ?? { label: state, color: 'gray' };
   return (
-    <Badge color={look.color} variant={look.variant ?? 'light'} size="sm" tt="none" fw={600}>
+    // never squeezed into "Act…" by a narrow table column
+    <Badge color={look.color} variant={look.variant ?? 'light'} size="sm" tt="none" fw={600}
+           style={{ flexShrink: 0, overflow: 'visible' }} styles={{ label: { overflow: 'visible' } }}>
       {look.label}
     </Badge>
   );
