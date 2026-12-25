@@ -25,6 +25,10 @@ class ResizeObserverStub {
 }
 window.ResizeObserver = window.ResizeObserver ?? (ResizeObserverStub as unknown as typeof ResizeObserver);
 window.HTMLElement.prototype.scrollIntoView = () => {};
+// file downloads
+URL.createObjectURL = URL.createObjectURL ?? (() => 'blob:test');
+URL.revokeObjectURL = URL.revokeObjectURL ?? (() => {});
+HTMLAnchorElement.prototype.click = function click() {};
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {

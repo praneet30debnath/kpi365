@@ -4,7 +4,6 @@ import { homeFor, useAuth } from './auth/AuthContext';
 import { LoginPage } from './auth/LoginPage';
 import { AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
 import { AppShell } from './layout/AppShell';
-import { Page } from './layout/Page';
 import { CompaniesPage } from './platform/CompaniesPage';
 import { EmployeesPage } from './admin/EmployeesPage';
 import { TemplatesPage } from './admin/TemplatesPage';
@@ -13,6 +12,11 @@ import { CyclesPage } from './admin/CyclesPage';
 import { CyclePage } from './admin/CyclePage';
 import { SettingsPage } from './admin/SettingsPage';
 import { ReviewPage } from './reviews/ReviewPage';
+import { MyReviewsPage } from './reviews/MyReviewsPage';
+import { TeamPage } from './reviews/TeamPage';
+import { ApprovalsPage } from './reviews/ApprovalsPage';
+import { DisputesPage } from './admin/DisputesPage';
+import { ReportPage } from './admin/ReportPage';
 
 type Role = 'platform' | 'admin' | 'member';
 
@@ -51,9 +55,9 @@ export function AppRoutes() {
           <Route path="/platform" element={<CompaniesPage />} />
         </Route>
         <Route element={<RequireRole role="member" />}>
-          <Route path="/reviews/mine" element={<Page title="My reviews" />} />
-          <Route path="/team" element={<Page title="My team" />} />
-          <Route path="/approvals" element={<Page title="Approvals" />} />
+          <Route path="/reviews/mine" element={<MyReviewsPage />} />
+          <Route path="/team" element={<TeamPage />} />
+          <Route path="/approvals" element={<ApprovalsPage />} />
           <Route path="/reviews/:id" element={<ReviewPage />} />
         </Route>
         <Route element={<RequireRole role="admin" />}>
@@ -62,7 +66,8 @@ export function AppRoutes() {
           <Route path="/admin/templates/:id" element={<TemplateEditPage />} />
           <Route path="/admin/cycles" element={<CyclesPage />} />
           <Route path="/admin/cycles/:id" element={<CyclePage />} />
-          <Route path="/admin/disputes" element={<Page title="Disputes" />} />
+          <Route path="/admin/cycles/:id/report" element={<ReportPage />} />
+          <Route path="/admin/disputes" element={<DisputesPage />} />
           <Route path="/admin/settings" element={<SettingsPage />} />
         </Route>
       </Route>
