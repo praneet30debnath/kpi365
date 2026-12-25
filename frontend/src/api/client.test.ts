@@ -25,7 +25,7 @@ test('client_errorBody_becomesApiError', async () => {
   server.use(http.put('/api/thing', () =>
     HttpResponse.json({ code: 'STALE_VERSION', message: 'Someone else changed this', details: [{ fieldId: 'f' }] },
       { status: 409 })));
-  const err = await api('/api/thing', { method: 'PUT', body: { a: 1 } }).catch((e) => e);
+  const err = (await api('/api/thing', { method: 'PUT', body: { a: 1 } }).catch((e) => e)) as ApiError;
   expect(err).toBeInstanceOf(ApiError);
   expect(err).toMatchObject({ status: 409, code: 'STALE_VERSION', message: 'Someone else changed this' });
   expect(err.details).toEqual([{ fieldId: 'f' }]);
