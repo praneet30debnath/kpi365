@@ -57,6 +57,9 @@ wait_ready || fail "API not ready after restart"
 [ "$(sql "select count(*) from platform_owner")" = 1 ] || fail "platform owner created twice"
 [ "$(sql "select count(*) from flyway_schema_history where success")" = 4 ] || fail "migrations ran again"
 [ "$(docker exec "$API" id -u)" != 0 ] || fail "container runs as root"
+# Railway bills for memory used, and the container may see the whole host: the heap must have a fixed ceiling
+heap=$(docker exec "$API" sh -c 'java -XX:+PrintFlagsFinal -version 2>/dev/null' | awk '/ MaxHeapSize /{print $4}')
+[ -n "$heap" ] && [ "$heap" -le $((768 * 1024 * 1024)) ] || fail "heap ceiling is $heap bytes; expected at most 768 MB"
 echo "PASS"
 docker rm -f "$API" >/dev/null
 

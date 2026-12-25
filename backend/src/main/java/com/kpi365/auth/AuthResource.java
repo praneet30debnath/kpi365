@@ -31,19 +31,17 @@ public class AuthResource {
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response login(LoginRequest body, @Context HttpServerRequest request) {
-        String email = body == null || body.email() == null ? "" : Emails.normalize(body.email());
-        String ipKey = LoginRateLimiter.ipKey(clientIp(request));
-        String emailKey = LoginRateLimiter.emailKey(email);
-        limiter.check(ipKey, emailKey);
+        String email = body == null || body.email() == null ? null : Emails.normalize(body.email());
+        LoginRateLimiter.Attempt attempt = limiter.attempt(clientIp(request), email, "login");
         Session s;
         try {
             s = auth.login(body == null ? null : body.email(), body == null ? null : body.password());
         } catch (ApiException e) {
-            // only failed sign-ins count, so an office signing in from one address each morning is never blocked
-            if (e.status() == 401) limiter.record(ipKey, emailKey);
+            // only wrong credentials count, so an office signing in from one address each morning is never blocked
+            if (e.status() != 401) limiter.succeeded(attempt);
             throw e;
         }
-        limiter.clear(emailKey);
+        limiter.succeeded(attempt);
         return withSession(s);
     }
 
@@ -71,10 +69,8 @@ public class AuthResource {
     @Path("/forgot-password")
     @Consumes(MediaType.APPLICATION_JSON)
     public Response forgotPassword(EmailRequest body, @Context HttpServerRequest request) {
-        String email = body == null || body.email() == null ? "" : Emails.normalize(body.email());
-        String[] keys = {LoginRateLimiter.ipKey(clientIp(request)), LoginRateLimiter.emailKey("reset:" + email)};
-        limiter.check(keys);
-        limiter.record(keys); // every request counts: each one can send an email
+        String email = body == null || body.email() == null ? null : Emails.normalize(body.email());
+        limiter.attempt(clientIp(request), email, "reset"); // every request counts: each one can send an email
         auth.forgotPassword(body == null ? null : body.email());
         return Response.noContent().build();
     }

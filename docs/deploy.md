@@ -43,7 +43,7 @@ The Hobby plan is for non-commercial use. Move the project to Pro before compani
 ## Email (Resend)
 
 1. In Resend, add and verify a domain you own (DNS records), then create an API key.
-2. On Railway, set `KPI365_EMAIL_PROVIDER=resend`, `KPI365_EMAIL_FROM="KPI365 <no-reply@your-domain>"` and `KPI365_RESEND_API_KEY`.
+2. On Railway, set `KPI365_EMAIL_PROVIDER` to `resend`, `KPI365_EMAIL_FROM` to `KPI365 <no-reply@your-domain>`, and `KPI365_RESEND_API_KEY`. In Railway's single-variable form, type the values without quotes; quotes would become part of the value and Resend would reject the sender.
 3. Emails go out through a queue that is retried every 30 seconds, up to 5 attempts, so a short Resend outage only delays them.
 
 ## Checking a deployment
@@ -55,11 +55,19 @@ SMOKE_EMAIL=… SMOKE_PASSWORD=… python scripts/smoke.py https://kpi365.vercel
 
 `scripts/container-check.sh` builds the API image locally and checks it the way Railway runs it (needs Docker and openssl).
 
+The API's heap is capped at 512 MB (`JDK_JAVA_OPTIONS` in `backend/Dockerfile`); set `JDK_JAVA_OPTIONS` on Railway to change it.
+
 `/q/health/ready` reports **UP** only when both database logins work: `migration`, the admin login that runs Flyway, and `<default>`, the restricted login the API uses for requests.
 
 ## Routine tasks
 
-- **Rotate the signing keys:** generate a new pair and replace both variables. Everyone is signed out and signs in again; no data changes.
+- **Rotate the signing keys:** generate a new pair and replace both variables. Sign-in tokens made with the old key stop working within 15 minutes, but browsers then quietly get new ones with their refresh cookie, so **rotating the keys alone does not end anyone's session.**
+- **Sign everyone out** (for example after a suspected leak): in the Postgres service's **Database → Query** run
+  ```sql
+  update refresh_token set revoked_at = now() where revoked_at is null;
+  ```
+  Each person has to sign in again within 15 minutes. Do this together with a key rotation if the private key may have leaked.
 - **Platform owner password:** the variables only create the account on first start. To change the password later, use **Forgot your password?** on the sign-in page (needs email set up), or update the hash in the database.
 - **Restore a backup:** in Railway, open the Postgres service → **Backups**, and restore a snapshot. The API reconnects by itself; redeploy it if its health check stays down.
-- **Sign-in limits:** 10 failed sign-ins per address or per email in 15 minutes return "Too many attempts". Counters live in memory and reset when the API restarts.
+- **Sign-in limits:** "Too many attempts" after 10 failed sign-ins for one email, or 50 from one address, within 15 minutes. Password-reset requests are counted the same way, separately from sign-ins. Successful sign-ins never count. Counters live in memory and reset when the API restarts.
+  - Known gap: the Railway address (`…up.railway.app`) can be called directly, bypassing Vercel, and there the client address can be forged. The per-email limit still applies on every route, so this mainly weakens the per-address limit. Closing it needs a custom domain on Railway kept private behind Vercel, or a secret header only Vercel adds.

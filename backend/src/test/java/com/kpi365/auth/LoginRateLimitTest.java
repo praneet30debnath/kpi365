@@ -24,7 +24,8 @@ class LoginRateLimitTest {
     public static class SmallLimit implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
-            return Map.of("kpi365.auth.max-attempts", "3", "kpi365.auth.window", "PT2S");
+            return Map.of("kpi365.auth.max-attempts", "3", "kpi365.auth.max-attempts-per-address", "6",
+                    "kpi365.auth.window", "PT2S", "kpi365.auth.max-tracked-keys", "50");
         }
     }
 
@@ -51,8 +52,8 @@ class LoginRateLimitTest {
         for (int i = 0; i < 3; i++) login(email, "wrong", "10.0.0." + i).then().statusCode(401);
         // the email is now locked, whatever address the next try comes from
         login(email, "right-password", "10.0.0.99").then().statusCode(429).body("code", is("TOO_MANY_ATTEMPTS"));
-        // three failures from one address lock that address for other emails too
-        for (int i = 0; i < 3; i++) login("other" + i + "@acme.com", "wrong", "10.9.9.9").then().statusCode(401);
+        // an address gets a looser limit (it can be shared, and spoofed on the direct route): six failures lock it
+        for (int i = 0; i < 6; i++) login("other" + i + "@acme.com", "wrong", "10.9.9.9").then().statusCode(401);
         login("someone@acme.com", "wrong", "10.9.9.9").then().statusCode(429);
         // everyone else is unaffected
         login("someone@acme.com", "wrong", "10.1.1.1").then().statusCode(401);
@@ -76,6 +77,37 @@ class LoginRateLimitTest {
         }
         given().contentType(ContentType.JSON).header("X-Forwarded-For", "10.2.0.9")
                 .body(Map.of("email", email)).post("/api/auth/forgot-password").then().statusCode(429);
+    }
+
+    // Final review: parallel guesses must not all slip past the check before any is counted
+    @Test
+    void parallelGuesses_limitHolds() throws Exception {
+        java.util.List<java.util.concurrent.CompletableFuture<Integer>> calls = new java.util.ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            int n = i;
+            calls.add(java.util.concurrent.CompletableFuture.supplyAsync(
+                    () -> login(email, "wrong", "10.4.0." + n).statusCode()));
+        }
+        long allowed = 0;
+        for (var c : calls) if (c.get() == 401) allowed++;
+        org.junit.jupiter.api.Assertions.assertTrue(allowed <= 3, "allowed " + allowed + " guesses");
+    }
+
+    // Final review: junk input must not grow the counters without bound
+    @Test
+    void trackedKeys_areBounded() {
+        for (int i = 0; i < 120; i++) {
+            given().contentType(ContentType.JSON).header("X-Forwarded-For", "10.5." + (i / 250) + "." + (i % 250))
+                    .body(Map.of("email", "x" + i + "@acme.com")).post("/api/auth/forgot-password");
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(limiter.trackedKeys() <= 50, "tracked " + limiter.trackedKeys());
+    }
+
+    @Test
+    void oversizedEmail_isNotTracked() {
+        String huge = "a".repeat(5000) + "@acme.com";
+        login(huge, "wrong", "10.6.0.1").then().statusCode(401);
+        org.junit.jupiter.api.Assertions.assertEquals(1, limiter.trackedKeys()); // only the address
     }
 
     @Test

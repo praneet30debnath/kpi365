@@ -12,4 +12,7 @@ WORKDIR /app
 COPY --from=build --chown=1001:1001 /src/target/quarkus-app/ /app/
 USER 1001
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-Djava.util.logging.manager=org.jboss.logmanager.LogManager", "-jar", "/app/quarkus-run.jar"]
+# A fixed heap ceiling: Railway bills for memory used, and the container can see far more than the API needs.
+# Override on Railway by setting JDK_JAVA_OPTIONS (e.g. "-Xmx1g -XX:+ExitOnOutOfMemoryError").
+ENV JDK_JAVA_OPTIONS="-Xmx512m -XX:+ExitOnOutOfMemoryError"
+ENTRYPOINT ["java", "-Djava.util.logging.manager=org.jboss.logmanager.LogManager", "-jar", "/app/quarkus-run.jar"]
