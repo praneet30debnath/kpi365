@@ -28,6 +28,7 @@ Every bug and rough edge found so far, and whether it is fixed. Add new ones at 
 | Review page on phones: the "Submit for approval" button text is cut off | To fix |
 | While targets are being set, the review page already shows the Actual boxes and Submit, inviting results too early | To fix |
 | Submit for approval is enabled before any KPI has a mark, and only errors after tapping | To fix |
+| The manager can't see that a reportee acknowledged their targets (not on the review, not in My team, no notification) | To fix |
 
 ## Reviews and workflow (API)
 
