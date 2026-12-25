@@ -1,0 +1,94 @@
+.root {
+  width: 100%;
+  max-width: 640px;
+}
+
+.track {
+  --k-progress: 0;
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* the rail and its filled part */
+.track::before,
+.track::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.track::before {
+  right: 6px;
+  background: var(--k-line);
+}
+
+.track::after {
+  width: calc((100% - 12px) * var(--k-progress));
+  background: var(--mantine-primary-color-filled);
+  transition: width 520ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+.step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.step:first-child {
+  align-items: flex-start;
+}
+
+.step:last-child {
+  align-items: flex-end;
+}
+
+.dot {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--k-panel);
+  border: 3px solid var(--k-line);
+  transition: border-color 200ms, background-color 200ms, transform 200ms;
+}
+
+.step[data-done] .dot {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--mantine-primary-color-filled);
+}
+
+.step[data-current] .dot {
+  border-color: var(--mantine-primary-color-filled);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--mantine-primary-color-filled) 18%, transparent);
+}
+
+.step[data-branch][data-current] .dot {
+  border-color: var(--k-marigold);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--k-marigold) 22%, transparent);
+}
+
+.label {
+  font-size: 0.8125rem;
+  color: var(--k-ink-soft);
+  white-space: nowrap;
+}
+
+.step[data-current] .label {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
+.cancelled {
+  padding: 4px 0;
+}

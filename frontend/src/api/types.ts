@@ -13,3 +13,5 @@ export interface SessionView {
   accessToken: string;
   user: UserView;
 }
+
+export type ReviewState = 'DRAFT' | 'IN_APPROVAL' | 'RATED' | 'DISPUTED' | 'FINAL' | 'CANCELLED';

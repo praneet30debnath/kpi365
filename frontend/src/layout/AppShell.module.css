@@ -1,0 +1,42 @@
+.header {
+  background: var(--k-panel);
+  border-bottom: 1px solid var(--k-line);
+}
+
+.navbar {
+  background: var(--k-panel);
+  border-right: 1px solid var(--k-line);
+}
+
+.main {
+  background: var(--k-surface);
+  min-height: 100vh;
+}
+
+.link {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: background-color 120ms;
+}
+
+.link[data-active] {
+  font-weight: 600;
+}
+
+.footer {
+  border-top: 1px solid var(--k-line);
+}
+
+.signOut {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--k-ink-soft);
+}
+
+.signOut:hover {
+  background: var(--mantine-color-default-hover);
+  color: var(--k-ink);
+}

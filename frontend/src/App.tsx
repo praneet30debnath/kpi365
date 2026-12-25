@@ -1,20 +1,27 @@
-import { Center, Loader, Title } from '@mantine/core';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { Center, Loader } from '@mantine/core';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { homeFor, useAuth } from './auth/AuthContext';
 import { LoginPage } from './auth/LoginPage';
 import { AcceptInvitePage, ForgotPasswordPage, ResetPasswordPage } from './auth/PasswordPages';
+import { AppShell } from './layout/AppShell';
+import { Page } from './layout/Page';
+import { CompaniesPage } from './platform/CompaniesPage';
 
-function RequireSignIn({ children }: { children: ReactNode }) {
+type Role = 'platform' | 'admin' | 'member';
+
+/** Sends people who are not signed in to /login, and people without the role to their own home. */
+function RequireRole({ role }: { role: Role }) {
   const { user } = useAuth();
   const location = useLocation();
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
-  return <>{children}</>;
+  const allowed = role === 'platform' ? user.isPlatform : role === 'admin' ? user.isAdmin : !user.isPlatform;
+  if (!allowed) return <Navigate to={homeFor(user)} replace />;
+  return <Outlet />;
 }
 
 function Home() {
   const { user } = useAuth();
-  return user ? <Navigate to={homeFor(user)} replace /> : <Navigate to="/login" replace />;
+  return <Navigate to={user ? homeFor(user) : '/login'} replace />;
 }
 
 export function AppRoutes() {
@@ -32,8 +39,23 @@ export function AppRoutes() {
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
-      <Route path="/reviews/mine" element={<RequireSignIn><Title order={1}>My reviews</Title></RequireSignIn>} />
-      <Route path="/platform" element={<RequireSignIn><Title order={1}>Companies</Title></RequireSignIn>} />
+      <Route element={<AppShell />}>
+        <Route element={<RequireRole role="platform" />}>
+          <Route path="/platform" element={<CompaniesPage />} />
+        </Route>
+        <Route element={<RequireRole role="member" />}>
+          <Route path="/reviews/mine" element={<Page title="My reviews" />} />
+          <Route path="/team" element={<Page title="My team" />} />
+          <Route path="/approvals" element={<Page title="Approvals" />} />
+        </Route>
+        <Route element={<RequireRole role="admin" />}>
+          <Route path="/admin/employees" element={<Page title="Employees" />} />
+          <Route path="/admin/templates" element={<Page title="KPI templates" />} />
+          <Route path="/admin/cycles" element={<Page title="Review cycles" />} />
+          <Route path="/admin/disputes" element={<Page title="Disputes" />} />
+          <Route path="/admin/settings" element={<Page title="Settings" />} />
+        </Route>
+      </Route>
       <Route path="*" element={<Home />} />
     </Routes>
   );
