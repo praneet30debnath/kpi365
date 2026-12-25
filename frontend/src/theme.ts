@@ -17,6 +17,11 @@ const night: MantineColorsTuple = [
 
 export const SCORE_COLORS = ['#D64545', '#E9813A', '#D9B21F', '#5FB35D', '#22916F'] as const;
 
+/** Text colour that stays readable (WCAG AA) on a score colour: dark on the light yellow and green. */
+export function scoreInk(score: number) {
+  return score === 3 || score === 4 ? '#1B2440' : '#FFFFFF';
+}
+
 export const theme = createTheme({
   primaryColor: 'ultramarine',
   primaryShade: { light: 6, dark: 3 },

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconCopy, IconPlus, IconSparkles } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -34,7 +35,7 @@ export function TemplateEditPage() {
   const t = q.data;
   if (q.error) return <Page title="KPI template"><ErrorAlert error={q.error} /></Page>;
   if (!t) return null;
-  return t.status === 'DRAFT' ? <DraftEditor key={`${t.id}-${t.rowVersion}`} t={t} /> : <ReadOnly t={t} />;
+  return t.status === 'DRAFT' ? <DraftEditor key={t.id} t={t} /> : <ReadOnly t={t} />;
 }
 
 function DraftEditor({ t }: { t: TemplateView }) {
@@ -43,7 +44,7 @@ function DraftEditor({ t }: { t: TemplateView }) {
   const [fields, setFields] = useState<FieldDraft[]>(() => (t.fields ?? []).map(toDraft));
   const [details, setDetails] = useState({ name: t.name, roleTitle: t.roleTitle ?? '', department: t.department ?? '' });
   const [previewing, setPreviewing] = useState(false);
-  useEffect(() => setFields((t.fields ?? []).map(toDraft)), [t]);
+  const qc = useQueryClient();
 
   const saved = useMemo(() => JSON.stringify((t.fields ?? []).map((f) => toBody(toDraft(f)))), [t]);
   const dirty = JSON.stringify(fields.map(toBody)) !== saved;
@@ -51,10 +52,10 @@ function DraftEditor({ t }: { t: TemplateView }) {
   const detailsDirty = details.name !== t.name || details.roleTitle !== (t.roleTitle ?? '') || details.department !== (t.department ?? '');
 
   const saveFields = useAction(() => api<TemplateView>(`/api/templates/${t.id}/fields`, { method: 'PUT',
-    body: { rowVersion: t.rowVersion, fields: fields.map(toBody) } }), { invalidate: [key, TEMPLATES_KEY], success: 'KPIs saved' });
+    body: { rowVersion: t.rowVersion, fields: fields.map(toBody) } }), { invalidate: [TEMPLATES_KEY], success: 'KPIs saved' });
   const saveDetails = useAction(() => api<TemplateView>(`/api/templates/${t.id}`, { method: 'PATCH',
     body: { rowVersion: t.rowVersion, name: details.name.trim(), roleTitle: details.roleTitle.trim() || null,
-      department: details.department.trim() || null } }), { invalidate: [key, TEMPLATES_KEY], success: 'Saved' });
+      department: details.department.trim() || null } }), { invalidate: [TEMPLATES_KEY], success: 'Saved' });
   const publish = useAction(() => api<TemplateView>(`/api/templates/${t.id}/publish`, { method: 'POST', body: { rowVersion: t.rowVersion } }),
     { invalidate: [key, TEMPLATES_KEY], success: 'Published' });
   const remove = useAction(() => api(`/api/templates/${t.id}`, { method: 'DELETE' }), { invalidate: [TEMPLATES_KEY], success: 'Draft deleted' });
@@ -94,7 +95,7 @@ function DraftEditor({ t }: { t: TemplateView }) {
           <TextInput label="Role title" value={details.roleTitle} style={{ flex: '1 1 160px' }} onChange={(e) => setDetails({ ...details, roleTitle: e.currentTarget.value })} />
           <TextInput label="Department" value={details.department} style={{ flex: '1 1 160px' }} onChange={(e) => setDetails({ ...details, department: e.currentTarget.value })} />
           <Button variant="default" disabled={!detailsDirty || !details.name.trim()} loading={saveDetails.isPending}
-                  onClick={() => saveDetails.mutate(undefined)}>Save details</Button>
+                  onClick={() => saveDetails.mutate(undefined, { onSuccess: (v) => qc.setQueryData(key, v) })}>Save details</Button>
         </Group>
       </Paper>
 
@@ -125,7 +126,7 @@ function DraftEditor({ t }: { t: TemplateView }) {
             </Text>
           </Group>
           <Group gap="sm">
-            <Button variant="default" disabled={!dirty} loading={saveFields.isPending} onClick={() => saveFields.mutate(undefined)}>
+            <Button variant="default" disabled={!dirty} loading={saveFields.isPending} onClick={() => saveFields.mutate(undefined, { onSuccess: (v) => { qc.setQueryData(key, v); setFields((v.fields ?? []).map(toDraft)); } })}>
               Save KPIs
             </Button>
             <ConfirmButton color="ultramarine" disabled={dirty || t.weightTotal !== 100 || publish.isPending}

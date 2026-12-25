@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { IconHourglassHigh } from '@tabler/icons-react';
 import { useParams } from 'react-router-dom';
@@ -68,7 +69,10 @@ function ReviewBody({ review: r }: { review: ReviewView }) {
   const [targets, setTargets] = useState(() => targetsFrom(r.items));
   const [reason, setReason] = useState('');
   const [needsReason, setNeedsReason] = useState(false);
-  useEffect(() => { setMarks(marksFrom(r.items)); setTargets(targetsFrom(r.items)); }, [r]);
+  // Each save puts the server's answer in the cache and re-seeds only its own part, so unsaved edits elsewhere on
+  // the page survive (and a conflict reload keeps the person's edits for their retry).
+  const qc = useQueryClient();
+  const adopt = (v: ReviewView) => qc.setQueryData(key, v);
 
   const marksDirty = useMemo(() => JSON.stringify(markBody(r.items, marks)) !== JSON.stringify(markBody(r.items, marksFrom(r.items))), [r, marks]);
   const targetsDirty = JSON.stringify(targets) !== JSON.stringify(targetsFrom(r.items));
@@ -79,13 +83,15 @@ function ReviewBody({ review: r }: { review: ReviewView }) {
     let rowVersion = r.rowVersion;
     if (marksDirty) {
       const saved = await api<ReviewView>(`/api/reviews/${r.id}/marks`, { method: 'PUT', body: { rowVersion, items: markBody(r.items, marks) } });
+      adopt(saved); // even if the submit below fails, the page now holds the saved marks and their rowVersion
+      setMarks(marksFrom(saved.items));
       rowVersion = saved.rowVersion;
     }
     return api<ReviewView>(`/api/reviews/${r.id}/submit`, { method: 'POST', body: { rowVersion } });
   }, { invalidate: [key, REVIEWS_KEY], success: (v) => (v.state === 'RATED' ? 'Submitted. The employee can see it now.' : 'Submitted for approval') });
   const saveTargets = useAction(() => api<ReviewView>(`/api/reviews/${r.id}/targets`, { method: 'PUT', body: {
     rowVersion: r.rowVersion,
-    targets: Object.entries(targets).filter(([, v]) => v != null).map(([fieldId, target]) => ({ fieldId, target })),
+    targets: Object.entries(targets).map(([fieldId, target]) => ({ fieldId, target })), // null clears a target
     ...(needsReason ? { reason: reason.trim() } : {}),
   } }), { invalidate: [key], success: 'Targets saved' });
   const acknowledge = useAction(() => api<ReviewView>(`/api/reviews/${r.id}/acknowledge-targets`, { method: 'POST' }),
@@ -142,12 +148,12 @@ function ReviewBody({ review: r }: { review: ReviewView }) {
               {isEmployee && <AcknowledgeTargets review={r} busy={acknowledge.isPending} onAcknowledge={() => acknowledge.mutate(undefined)} />}
               {editTargets && r.items.some((i) => i.type === 'NUMERIC') && (
                 <SaveTargets dirty={targetsDirty} needsReason={needsReason} reason={reason} onReason={setReason}
-                             busy={saveTargets.isPending} onSave={() => saveTargets.mutate(undefined, { onSuccess: () => { setNeedsReason(false); setReason(''); } })} />
+                             busy={saveTargets.isPending} onSave={() => saveTargets.mutate(undefined, { onSuccess: (v) => { adopt(v); setTargets(targetsFrom(v.items)); setNeedsReason(false); setReason(''); } })} />
               )}
               {editMarks && (
                 <Group grow>
                   <Button variant="default" disabled={!marksDirty || submit.isPending} loading={saveMarks.isPending}
-                          onClick={() => saveMarks.mutate(undefined)}>Save marks</Button>
+                          onClick={() => saveMarks.mutate(undefined, { onSuccess: (v) => { adopt(v); setMarks(marksFrom(v.items)); } })}>Save marks</Button>
                   <Button disabled={saveMarks.isPending} loading={submit.isPending} onClick={() => submit.mutate(undefined)}>
                     Submit for approval
                   </Button>

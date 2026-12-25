@@ -30,6 +30,6 @@
 .tile[data-checked] {
   background: var(--k-tile);
   border-color: var(--k-tile);
-  color: #fff;
+  color: var(--k-tile-ink, #fff);
   transform: translateY(-1px);
 }

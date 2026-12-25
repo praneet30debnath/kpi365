@@ -74,9 +74,15 @@ async function toError(res: Response): Promise<ApiError> {
  */
 export function refreshSession(): Promise<SessionView | null> {
   if (!refreshing) {
-    refreshing = fetch(url('/api/auth/refresh'), { method: 'POST', credentials: 'include' })
+    const once = () => fetch(url('/api/auth/refresh'), { method: 'POST', credentials: 'include' })
       .then(async (r) => (r.ok ? ((await r.json()) as SessionView) : null))
-      .catch(() => null)
+      .catch(() => null);
+    // Tabs share the cookie and the server rotates it on every use: take turns (Web Locks where available), and if
+    // another tab won the race anyway, try once more with the cookie it just received.
+    const locked = (): Promise<SessionView | null> =>
+      (navigator.locks ? navigator.locks.request('kpi365-refresh', once) : once()) as Promise<SessionView | null>;
+    refreshing = locked()
+      .then((s) => s ?? new Promise<void>((res) => setTimeout(res, 300)).then(locked))
       .then((s) => {
         accessToken = s?.accessToken ?? null;
         if (s) sessionRenewed?.(s);

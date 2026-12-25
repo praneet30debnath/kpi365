@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react';
-import { SCORE_COLORS } from '../theme';
+import { SCORE_COLORS, scoreInk } from '../theme';
 import classes from './RatingPicker.module.css';
 
 /**
@@ -30,7 +30,7 @@ export function RatingPicker({ label, value, onChange, options = [1, 2, 3, 4, 5]
         return (
           <button key={o} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={checked}
                   tabIndex={o === focusable ? 0 : -1} className={classes.tile} data-checked={checked || undefined}
-                  style={checked ? { ['--k-tile' as string]: SCORE_COLORS[o - 1] } : undefined}
+                  style={checked ? { ['--k-tile' as string]: SCORE_COLORS[o - 1], ['--k-tile-ink' as string]: scoreInk(o) } : undefined}
                   onClick={() => onChange(o)} onKeyDown={(e) => key(e, i)}>
             {names?.[o] ?? o}
           </button>

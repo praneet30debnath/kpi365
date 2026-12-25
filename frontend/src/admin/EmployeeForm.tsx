@@ -39,8 +39,10 @@ export function EmployeeForm({ opened, editing, everyone, onClose }: {
   const save = useAction(
     (v: Fields) => {
       const common = { roleTitle: blankToNull(v.roleTitle), department: blankToNull(v.department), managerId: v.managerId, isAdmin: v.isAdmin };
+      // the list reloads after a conflict; use the newest version of this person, not the one the form opened with
+      const version = everyone.find((e) => e.id === editing?.id)?.version ?? editing?.version;
       return editing
-        ? api<Employee>(`/api/users/${editing.id}`, { method: 'PATCH', body: { version: editing.version, name: v.name.trim(), ...common } })
+        ? api<Employee>(`/api/users/${editing.id}`, { method: 'PATCH', body: { version, name: v.name.trim(), ...common } })
         : api<Employee>('/api/users', { method: 'POST', body: { name: v.name.trim(), email: v.email.trim(), ...common } });
     },
     { invalidate: [USERS_KEY], success: editing ? 'Saved' : (u: Employee) => `Invite sent to ${u.email}` },

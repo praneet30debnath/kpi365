@@ -9,7 +9,7 @@ import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ScoreMeter } from '../components/ScoreMeter';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { SCORE_COLORS } from '../theme';
+import { SCORE_COLORS, scoreInk } from '../theme';
 
 interface ReportRow {
   employee: { id: string; name: string; email: string };
@@ -67,8 +67,13 @@ export function ReportPage() {
                   {fields.map((f) => {
                     const s = scores.get(f);
                     return (
-                      <Table.Td key={f} ta="center" className="k-num" fw={700} ff="heading"
-                                c={s ? SCORE_COLORS[s - 1] : 'dimmed'}>{s ?? '·'}</Table.Td>
+                      <Table.Td key={f} ta="center">
+                        {s ? (
+                          <Text span className="k-num" fw={700} ff="heading" size="sm"
+                                style={{ display: 'inline-block', minWidth: 26, padding: '1px 8px', borderRadius: 6,
+                                  background: SCORE_COLORS[s - 1], color: scoreInk(s) }}>{s}</Text>
+                        ) : <Text span c="dimmed">·</Text>}
+                      </Table.Td>
                     );
                   })}
                 </Table.Tr>

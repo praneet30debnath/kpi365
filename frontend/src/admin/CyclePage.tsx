@@ -168,7 +168,8 @@ export function CyclePage() {
         </Stack>
       )}
 
-      <FixModal fix={fix} cycleKey={key} onClose={() => setFix(null)} />
+      <FixModal fix={fix && { ...fix, review: reviews.data?.find((x) => x.id === fix.review.id) ?? fix.review }}
+                cycleKey={key} onClose={() => setFix(null)} />
       {joining && <JoinerModal cycleId={c.id} cycleKey={key} onClose={() => setJoining(false)} />}
       <TargetUpload cycleId={c.id} locked={locked} opened={uploading} onClose={() => setUploading(false)} cycleKey={key} />
     </Page>
