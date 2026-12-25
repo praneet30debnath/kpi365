@@ -28,7 +28,7 @@ public class TestData {
     public void deleteAll() {
         try (Connection c = admin.getConnection()) {
             c.createStatement().execute("""
-                    truncate company, app_user, refresh_token, one_time_token, email_outbox, audit_event, kpi_template, kpi_field cascade
+                    truncate company, app_user, refresh_token, one_time_token, email_outbox, audit_event, kpi_template, kpi_field, review_cycle, review, review_item, approval_step, dispute cascade
                     """);
         } catch (Exception e) {
             throw new IllegalStateException(e);
