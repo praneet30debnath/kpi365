@@ -10,6 +10,7 @@ import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ScoreMeter } from '../components/ScoreMeter';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 import { CsvUpload } from '../components/CsvUpload';
 
 /** Everyone below me, read-only; rows I rate link to the rating form. Defaults to the open cycle. */
@@ -52,7 +53,7 @@ export function TeamPage() {
       {team.isSuccess && rows.length === 0 ? (
         <Paper className="k-panel" p="xl"><Text c="dimmed">Nobody reports to you in this cycle. People you manage appear here once a cycle is open.</Text></Paper>
       ) : (
-        <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+        <TablePanel>
           <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover miw={620}>
             <Table.Thead>
               <Table.Tr><Table.Th>Person</Table.Th><Table.Th>Rater</Table.Th><Table.Th>Status</Table.Th><Table.Th>Score</Table.Th></Table.Tr>
@@ -70,7 +71,7 @@ export function TeamPage() {
               ))}
             </Table.Tbody>
           </Table>
-        </Paper>
+        </TablePanel>
       )}
       {shownCycle && (
         <CsvUpload<{ updated: number }> title="Upload marks" endpoint={`/api/cycles/${shownCycle}/actuals/import`} opened={uploading}

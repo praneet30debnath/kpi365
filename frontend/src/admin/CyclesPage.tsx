@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Group, Modal, Paper, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Button, Group, Modal, SimpleGrid, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, useAction, useApi } from '../api/hooks';
@@ -7,6 +7,7 @@ import { CYCLES_KEY, formatDate, todayUtc, type CycleView } from '../api/reviews
 import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 
 export function CyclesPage() {
   const list = useApi<CycleView[]>(CYCLES_KEY, '/api/cycles');
@@ -15,7 +16,7 @@ export function CyclesPage() {
     <Page title="Review cycles" intro="A cycle is one round of reviews, like a quarter. One cycle can be open at a time."
           actions={<Button leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)}>New cycle</Button>}>
       <ErrorAlert error={list.error} />
-      <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+      <TablePanel>
         <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover miw={640}>
           <Table.Thead>
             <Table.Tr><Table.Th>Cycle</Table.Th><Table.Th>Period</Table.Th><Table.Th>Targets lock</Table.Th><Table.Th>Ratings due</Table.Th><Table.Th>Status</Table.Th></Table.Tr>
@@ -35,7 +36,7 @@ export function CyclesPage() {
         {list.isSuccess && list.data.length === 0 && (
           <Text c="dimmed" p="lg">No cycles yet. Create one, check everyone has a KPI template, then open it.</Text>
         )}
-      </Paper>
+      </TablePanel>
       <CreateCycleModal opened={creating} onClose={() => setCreating(false)} />
     </Page>
   );

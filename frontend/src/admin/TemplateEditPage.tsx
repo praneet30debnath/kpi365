@@ -9,6 +9,7 @@ import { appliesTo, DEFAULT_BANDS, TYPE_LABEL, UNIT_LABEL, type FieldView, type 
 import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { FieldEditor, newField, type FieldDraft } from './FieldEditor';
 import { ScorePreview } from './ScorePreview';
@@ -166,7 +167,7 @@ function ReadOnly({ t }: { t: TemplateView }) {
             </>
           )}>
       <ErrorAlert error={newVersion.error ?? archive.error} />
-      <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+      <TablePanel>
         <Table verticalSpacing="sm" horizontalSpacing="lg" miw={560}>
           <Table.Thead>
             <Table.Tr><Table.Th>KPI</Table.Th><Table.Th>Marked as</Table.Th><Table.Th>Bands (5 / 4 / 3 / 2)</Table.Th><Table.Th ta="right">Weight</Table.Th></Table.Tr>
@@ -192,7 +193,7 @@ function ReadOnly({ t }: { t: TemplateView }) {
             ))}
           </Table.Tbody>
         </Table>
-      </Paper>
+      </TablePanel>
       {previewing && <ScorePreview template={t} opened onClose={() => setPreviewing(false)} />}
     </Page>
   );

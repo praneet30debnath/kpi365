@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Paper, Table, Text } from '@mantine/core';
+import { Button, Table, Text } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
 import { Link, useParams } from 'react-router-dom';
 import { downloadFile } from '../api/client';
@@ -9,6 +9,7 @@ import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ScoreMeter } from '../components/ScoreMeter';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 import { SCORE_COLORS, scoreInk } from '../theme';
 
 interface ReportRow {
@@ -41,7 +42,7 @@ export function ReportPage() {
             </Button>
           )}>
       <ErrorAlert error={report.error ?? error} />
-      <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+      <TablePanel>
         <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover miw={640 + fields.length * 90} stickyHeader>
           <Table.Thead>
             <Table.Tr>
@@ -82,7 +83,7 @@ export function ReportPage() {
           </Table.Tbody>
         </Table>
         {report.isSuccess && report.data.length === 0 && <Text c="dimmed" p="lg">No reviews in this cycle yet.</Text>}
-      </Paper>
+      </TablePanel>
     </Page>
   );
 }

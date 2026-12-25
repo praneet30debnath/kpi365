@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Button, Group, Paper, SegmentedControl, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Button, Group, SegmentedControl, Table, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconFileUpload, IconPlus, IconSearch } from '@tabler/icons-react';
 import { useApi } from '../api/hooks';
 import { USERS_KEY, type Employee } from '../api/users';
 import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 import { CsvUpload } from '../components/CsvUpload';
 import { EmployeeForm } from './EmployeeForm';
 import classes from './EmployeesPage.module.css';
@@ -46,7 +47,7 @@ export function EmployeesPage() {
                    aria-label="Search employees" value={query} onChange={(e) => setQuery(e.currentTarget.value)} />
       </Group>
       <ErrorAlert error={users.error} />
-      <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+      <TablePanel>
         <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover miw={760}>
           <Table.Thead>
             <Table.Tr>
@@ -81,7 +82,7 @@ export function EmployeesPage() {
             {users.data.length === 0 ? 'No one here yet. Add people one by one or import a CSV.' : 'Nobody matches this filter.'}
           </Text>
         )}
-      </Paper>
+      </TablePanel>
       <EmployeeForm opened={adding || editing !== null} editing={editing} everyone={users.data ?? []}
                     onClose={() => { setAdding(false); setEditing(null); }} />
       <CsvUpload<{ created: number }> title="Import employees" endpoint="/api/users/import" opened={importing}

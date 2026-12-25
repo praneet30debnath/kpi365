@@ -7,6 +7,7 @@ import { appliesTo, type CoverageRow, type TemplateView } from '../api/templates
 import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 
 export const TEMPLATES_KEY = ['templates'];
 
@@ -39,7 +40,7 @@ export function TemplatesPage() {
           </Group>
         </Paper>
       )}
-      <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+      <TablePanel>
         <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover miw={640}>
           <Table.Thead>
             <Table.Tr>
@@ -65,11 +66,11 @@ export function TemplatesPage() {
         {list.isSuccess && visible.length === 0 && (
           <Text c="dimmed" p="lg">No templates yet. Start with one for your biggest role, or a company-wide default.</Text>
         )}
-      </Paper>
+      </TablePanel>
       {coverage.data && coverage.data.some((c) => c.templateId) && (
         <Stack gap="xs">
           <Title order={3}>Who gets which template</Title>
-          <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+          <TablePanel>
             <Table verticalSpacing="xs" horizontalSpacing="lg" miw={520}>
               <Table.Tbody>
                 {coverage.data.filter((c) => c.templateId).map((c) => (
@@ -81,7 +82,7 @@ export function TemplatesPage() {
                 ))}
               </Table.Tbody>
             </Table>
-          </Paper>
+          </TablePanel>
         </Stack>
       )}
       {archived.length > 0 && (

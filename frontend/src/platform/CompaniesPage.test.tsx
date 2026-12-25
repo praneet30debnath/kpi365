@@ -52,3 +52,11 @@ test('companies_suspendAsksFirst', async () => {
   expect(await screen.findByText('Suspended')).toBeInTheDocument();
   expect(calls).toEqual(['suspend c1']);
 });
+
+// On a phone the table is wider than the screen: it must scroll inside its panel, not spill past the rounded edge
+test('companies_tableScrollsInsideItsPanel', async () => {
+  companiesApi([{ id: 'c1', name: 'Acme', status: 'ACTIVE', userCount: 12, createdAt: '2026-12-01T10:00:00Z' }]);
+  renderAs(people.owner, '/platform');
+  const table = (await screen.findByRole('cell', { name: 'Acme' })).closest('table')!;
+  expect(table.closest('[data-table-panel]')).toHaveStyle({ overflowX: 'auto' });
+});

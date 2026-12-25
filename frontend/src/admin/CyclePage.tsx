@@ -11,6 +11,7 @@ import { USERS_KEY, type Employee } from '../api/users';
 import { Page } from '../layout/Page';
 import { StateBadge, stateLabel } from '../components/StateBadge';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { CsvUpload } from '../components/CsvUpload';
 import { ScoreMeter } from '../components/ScoreMeter';
@@ -125,7 +126,7 @@ export function CyclePage() {
             )}
           </Group>
           <ErrorAlert error={reviews.error} />
-          <Paper className="k-panel" p={0} style={{ overflowX: 'auto' }}>
+          <TablePanel>
             <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover miw={680}>
               <Table.Thead>
                 <Table.Tr><Table.Th>Employee</Table.Th><Table.Th>Rater</Table.Th><Table.Th>Status</Table.Th><Table.Th>Score</Table.Th><Table.Th /></Table.Tr>
@@ -164,7 +165,7 @@ export function CyclePage() {
               </Table.Tbody>
             </Table>
             {reviews.isSuccess && reviews.data.length === 0 && <Text c="dimmed" p="lg">Nobody here.</Text>}
-          </Paper>
+          </TablePanel>
         </Stack>
       )}
 

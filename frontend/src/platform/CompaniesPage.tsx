@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Button, Group, Modal, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Button, Group, Modal, Stack, Table, Text, TextInput } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
 import { api, useAction, useApi } from '../api/hooks';
 import type { CompanySummary, CreatedCompany } from '../api/platform';
@@ -7,6 +7,7 @@ import { Page } from '../layout/Page';
 import { StateBadge } from '../components/StateBadge';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { TablePanel } from '../components/TablePanel';
 
 const KEY = ['platform', 'companies'];
 
@@ -24,14 +25,14 @@ export function CompaniesPage() {
     <Page title="Companies" intro="Every company on KPI365. Each one starts with an Admin you invite here."
           actions={<Button leftSection={<IconPlus size={16} />} onClick={() => setCreating(true)}>New company</Button>}>
       <ErrorAlert error={companies.error ?? setStatus.error} />
-      <Paper className="k-panel" p={0}>
+      <TablePanel>
         <Table verticalSpacing="sm" horizontalSpacing="lg" highlightOnHover>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Company</Table.Th>
               <Table.Th>Status</Table.Th>
               <Table.Th ta="right">People</Table.Th>
-              <Table.Th>Joined</Table.Th>
+              <Table.Th visibleFrom="sm">Joined</Table.Th>
               <Table.Th />
             </Table.Tr>
           </Table.Thead>
@@ -41,7 +42,7 @@ export function CompaniesPage() {
                 <Table.Td fw={600}>{c.name}</Table.Td>
                 <Table.Td><StateBadge state={c.status} /></Table.Td>
                 <Table.Td ta="right" className="k-num">{c.userCount}</Table.Td>
-                <Table.Td c="dimmed">{new Date(c.createdAt).toLocaleDateString()}</Table.Td>
+                <Table.Td c="dimmed" visibleFrom="sm">{new Date(c.createdAt).toLocaleDateString()}</Table.Td>
                 <Table.Td>
                   <Group gap="xs" justify="flex-end" wrap="nowrap">
                     <Button size="xs" variant="subtle" onClick={() => setAdminFor(c)}>Add Admin</Button>
@@ -68,7 +69,7 @@ export function CompaniesPage() {
         {companies.data?.length === 0 && (
           <Text c="dimmed" p="lg">No companies yet. Create the first one and invite its Admin.</Text>
         )}
-      </Paper>
+      </TablePanel>
       <CreateCompanyModal opened={creating} onClose={() => setCreating(false)} />
       <AddAdminModal company={adminFor} onClose={() => setAdminFor(null)} />
     </Page>
