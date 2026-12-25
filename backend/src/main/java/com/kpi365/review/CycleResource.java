@@ -25,6 +25,7 @@ public class CycleResource {
     @Inject ReviewReader reader;
     @Inject TargetService targets;
     @Inject MarkService marks;
+    @Inject ReportService reports;
 
     public record ImportResult(int updated) {}
 
@@ -110,5 +111,19 @@ public class CycleResource {
             MediaType.APPLICATION_OCTET_STREAM})
     public ImportResult importActuals(@PathParam("id") UUID id, byte[] body) {
         return new ImportResult(marks.importCsv(id, body));
+    }
+
+    @GET
+    @Path("/{id}/report")
+    public List<ReportService.ReportRow> report(@PathParam("id") UUID id) {
+        return reports.report(id);
+    }
+
+    @GET
+    @Path("/{id}/report.csv")
+    @Produces("text/csv")
+    public Response reportCsv(@PathParam("id") UUID id) {
+        return Response.ok(reports.reportCsv(id))
+                .header("Content-Disposition", "attachment; filename=\"cycle-report.csv\"").build();
     }
 }
