@@ -23,6 +23,7 @@ public class ReviewResource {
     @Inject TargetService targets;
     @Inject MarkService marks;
     @Inject ApprovalService approvals;
+    @Inject OutcomeService outcomes;
 
     @GET
     @Path("/mine")
@@ -105,5 +106,44 @@ public class ReviewResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public ReviewView sendBack(@PathParam("id") UUID id, Map<String, Object> body) {
         return approvals.sendBack(id, body);
+    }
+
+    // --- after approval ---
+
+    @POST
+    @Path("/{id}/accept")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView accept(@PathParam("id") UUID id, Map<String, Object> body) {
+        return outcomes.accept(id, body);
+    }
+
+    @POST
+    @Path("/{id}/challenge")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView challenge(@PathParam("id") UUID id, Map<String, Object> body) {
+        return outcomes.challenge(id, body);
+    }
+
+    @POST
+    @Path("/{id}/dispute/input")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView disputeInput(@PathParam("id") UUID id, Map<String, Object> body) {
+        return outcomes.skipLevelInput(id, body);
+    }
+
+    @POST
+    @Path("/{id}/dispute/decide")
+    @RolesAllowed("admin")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView decide(@PathParam("id") UUID id, Map<String, Object> body) {
+        return outcomes.decide(id, body);
+    }
+
+    @POST
+    @Path("/{id}/reopen")
+    @RolesAllowed("admin")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView reopen(@PathParam("id") UUID id, Map<String, Object> body) {
+        return outcomes.reopen(id, body);
     }
 }

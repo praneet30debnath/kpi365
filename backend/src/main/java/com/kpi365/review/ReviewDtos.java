@@ -66,4 +66,10 @@ public final class ReviewDtos {
     public record ReviewSummary(UUID id, UUID cycleId, String cycleName, PersonRef employee, PersonRef rater,
                                 UUID templateId, ReviewState state, int round, int rowVersion,
                                 Instant targetsAcknowledgedAt, BigDecimal finalScore) {}
+
+    /** An open dispute in the Admin queue. {@code blocked}: no Admin is free of a conflict of interest. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DisputeRow(UUID reviewId, UUID cycleId, PersonRef employee, PersonRef rater, String reason,
+                             Instant createdAt, PersonRef skipLevel, String skipLevelComment, boolean blocked,
+                             int rowVersion) {}
 }

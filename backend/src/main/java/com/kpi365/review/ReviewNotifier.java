@@ -51,4 +51,30 @@ public class ReviewNotifier {
         send(r.raterId, "A KPI rating was sent back to you",
                 "An approver sent your rating back with a comment. Update it and submit again:", r);
     }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void challenged(Review r, UUID skipLevel, java.util.Collection<UUID> admins) {
+        send(skipLevel, "A KPI rating in your team was challenged",
+                "An employee challenged their rating. You can add your input for HR here:", r);
+        for (UUID a : admins) {
+            send(a, "A KPI rating was challenged", "An employee challenged their rating. It needs your decision:", r);
+        }
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void decided(Review r) {
+        send(r.employeeId, "Your KPI challenge was decided", "HR has decided your challenge. See the outcome here:", r);
+        send(r.raterId, "A challenged KPI rating was decided", "HR has decided a challenge on a rating you gave:", r);
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void reopened(Review r) {
+        send(r.raterId, "A KPI review was reopened",
+                "HR reopened a review you rate. Update the marks and submit it again:", r);
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void finalized(Review r) {
+        send(r.employeeId, "Your KPI rating is final", "The challenge window has closed and your rating is now final:", r);
+    }
 }
