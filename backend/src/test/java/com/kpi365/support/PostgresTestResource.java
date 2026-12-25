@@ -21,7 +21,7 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
 
     @Override
     public Map<String, String> start() {
-        container = new PostgreSQLContainer("postgres:16-alpine")
+        container = new PostgreSQLContainer("postgres:18-alpine")
                 .withDatabaseName("kpi365")
                 .withUsername("postgres")
                 .withPassword("postgres");
