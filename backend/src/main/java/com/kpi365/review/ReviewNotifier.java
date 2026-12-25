@@ -77,4 +77,10 @@ public class ReviewNotifier {
     public void finalized(Review r) {
         send(r.employeeId, "Your KPI rating is final", "The challenge window has closed and your rating is now final:", r);
     }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void ratingDue(Review r, java.time.LocalDate deadline, boolean overdue) {
+        send(r.raterId, overdue ? "A KPI rating is overdue" : "A KPI rating is due soon",
+                (overdue ? "This rating was due on " : "This rating is due on ") + deadline + ". Rate it here:", r);
+    }
 }
