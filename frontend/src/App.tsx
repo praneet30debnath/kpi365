@@ -7,6 +7,8 @@ import { AppShell } from './layout/AppShell';
 import { Page } from './layout/Page';
 import { CompaniesPage } from './platform/CompaniesPage';
 import { EmployeesPage } from './admin/EmployeesPage';
+import { TemplatesPage } from './admin/TemplatesPage';
+import { TemplateEditPage } from './admin/TemplateEditPage';
 
 type Role = 'platform' | 'admin' | 'member';
 
@@ -51,7 +53,8 @@ export function AppRoutes() {
         </Route>
         <Route element={<RequireRole role="admin" />}>
           <Route path="/admin/employees" element={<EmployeesPage />} />
-          <Route path="/admin/templates" element={<Page title="KPI templates" />} />
+          <Route path="/admin/templates" element={<TemplatesPage />} />
+          <Route path="/admin/templates/:id" element={<TemplateEditPage />} />
           <Route path="/admin/cycles" element={<Page title="Review cycles" />} />
           <Route path="/admin/disputes" element={<Page title="Disputes" />} />
           <Route path="/admin/settings" element={<Page title="Settings" />} />

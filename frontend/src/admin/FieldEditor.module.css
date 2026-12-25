@@ -1,0 +1,19 @@
+.row {
+  transition: border-color 150ms;
+}
+
+.row:focus-within {
+  border-color: color-mix(in srgb, var(--mantine-primary-color-filled) 45%, var(--k-line));
+}
+
+.order {
+  padding-top: 2px;
+}
+
+.hiddenLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}

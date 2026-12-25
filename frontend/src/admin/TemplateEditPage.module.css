@@ -1,0 +1,11 @@
+/* The weight total and save/publish stay in view while editing a long list. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 calc(var(--mantine-spacing-xl) * -1) calc(var(--mantine-spacing-xl) * -1);
+  padding: 12px var(--mantine-spacing-xl);
+  background: color-mix(in srgb, var(--k-panel) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--k-line);
+}
