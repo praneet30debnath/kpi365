@@ -20,6 +20,7 @@ public class ReviewResource {
 
     @Inject ReviewReader reader;
     @Inject CycleService cycles;
+    @Inject TargetService targets;
 
     @GET
     @Path("/mine")
@@ -57,5 +58,20 @@ public class ReviewResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public ReviewView exclude(@PathParam("id") UUID id, Map<String, Object> body) {
         return cycles.exclude(id, body);
+    }
+
+    // --- targets ---
+
+    @PUT
+    @Path("/{id}/targets")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public ReviewView setTargets(@PathParam("id") UUID id, Map<String, Object> body) {
+        return targets.setTargets(id, body);
+    }
+
+    @POST
+    @Path("/{id}/acknowledge-targets")
+    public ReviewView acknowledgeTargets(@PathParam("id") UUID id) {
+        return targets.acknowledge(id);
     }
 }

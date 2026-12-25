@@ -22,6 +22,9 @@ public class CycleResource {
 
     @Inject CycleService cycles;
     @Inject ReviewReader reader;
+    @Inject TargetService targets;
+
+    public record ImportResult(int updated) {}
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
@@ -87,5 +90,13 @@ public class CycleResource {
     @Consumes(MediaType.APPLICATION_JSON)
     public Response addReview(@PathParam("id") UUID id, Map<String, Object> body) {
         return Response.status(201).entity(cycles.addReview(id, body)).build();
+    }
+
+    @POST
+    @Path("/{id}/targets/import")
+    @Consumes({"text/csv", "application/csv", "application/vnd.ms-excel", MediaType.TEXT_PLAIN,
+            MediaType.APPLICATION_OCTET_STREAM})
+    public ImportResult importTargets(@PathParam("id") UUID id, @QueryParam("reason") String reason, byte[] body) {
+        return new ImportResult(targets.importCsv(id, body, reason));
     }
 }

@@ -3,6 +3,7 @@ package com.kpi365.review;
 import com.kpi365.common.ApiException;
 import jakarta.persistence.LockModeType;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -48,5 +49,27 @@ final class ReviewSupport {
 
     static ReviewCycle cycleOf(Review r) {
         return ReviewCycle.findById(r.cycleId);
+    }
+
+    static final BigDecimal MAX_NUMBER = new BigDecimal("1000000000000");
+
+    /**
+     * A target or actual from JSON or CSV: 0 to 10^12 with at most 4 decimals. Null stays null.
+     *
+     * @throws IllegalArgumentException with a readable message when the value is not acceptable
+     */
+    static BigDecimal number(Object v) {
+        if (v == null) return null;
+        BigDecimal n;
+        try {
+            n = v instanceof BigDecimal b ? b : new BigDecimal(v.toString().trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("must be a number");
+        }
+        if (v instanceof String && v.toString().isBlank()) throw new IllegalArgumentException("must be a number");
+        if (n.signum() < 0) throw new IllegalArgumentException("cannot be negative");
+        if (n.compareTo(MAX_NUMBER) > 0) throw new IllegalArgumentException("is too large");
+        if (n.stripTrailingZeros().scale() > 4) throw new IllegalArgumentException("can have at most 4 decimals");
+        return n.stripTrailingZeros().scale() < 0 ? n.setScale(0) : n.stripTrailingZeros();
     }
 }
