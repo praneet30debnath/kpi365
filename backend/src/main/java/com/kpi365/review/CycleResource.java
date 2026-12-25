@@ -81,4 +81,11 @@ public class CycleResource {
                                                   @QueryParam("needsTemplate") Boolean needsTemplate) {
         return reader.adminList(id, state, needsRater, needsTemplate);
     }
+
+    @POST
+    @Path("/{id}/reviews")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response addReview(@PathParam("id") UUID id, Map<String, Object> body) {
+        return Response.status(201).entity(cycles.addReview(id, body)).build();
+    }
 }

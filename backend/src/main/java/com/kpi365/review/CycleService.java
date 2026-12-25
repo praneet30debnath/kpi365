@@ -34,6 +34,7 @@ public class CycleService {
     @Inject CurrentPrincipal principal;
     @Inject AuditService audit;
     @Inject TemplateResolver resolver;
+    @Inject ReviewReader reader;
 
     @Transactional
     @TenantScoped
@@ -155,6 +156,117 @@ public class CycleService {
             if (pastDeadline && r.state == ReviewState.DRAFT) overdue++;
         }
         return new CycleOverview(counts, needsRater, needsTemplate, overdue);
+    }
+
+    // --- fixing individual reviews while the cycle is open (spec §6.3) ---
+
+    @Transactional
+    @TenantScoped
+    public ReviewDtos.ReviewView assignRater(UUID reviewId, Map<String, Object> body) {
+        Review r = requireFixable(reviewId, body, true);
+        UUID raterId = uuid(body, "raterId");
+        AppUser rater = raterId == null ? null
+                : AppUser.find("id = ?1 and companyId = ?2", raterId, r.companyId).firstResult();
+        if (rater == null || rater.status == UserStatus.DEACTIVATED || rater.id.equals(r.employeeId)) {
+            throw ApiException.badRequest("INVALID_RATER", "The rater must be an active colleague other than the employee");
+        }
+        UUID before = r.raterId;
+        r.raterId = rater.id;
+        recordReview(r, "RATER_ASSIGNED", mapOf("raterId", before), mapOf("raterId", r.raterId));
+        Review.flush();
+        return reader.viewFor(r);
+    }
+
+    @Transactional
+    @TenantScoped
+    public ReviewDtos.ReviewView assignTemplate(UUID reviewId, Map<String, Object> body) {
+        Review r = requireFixable(reviewId, body, true);
+        UUID templateId = uuid(body, "templateId");
+        KpiTemplate t = templateId == null ? null
+                : KpiTemplate.find("id = ?1 and companyId = ?2", templateId, r.companyId).firstResult();
+        if (t == null || t.status != com.kpi365.kpi.TemplateStatus.PUBLISHED) {
+            throw ApiException.badRequest("TEMPLATE_NOT_PUBLISHED", "Pick a published template");
+        }
+        List<ReviewItem> items = ReviewItem.list("reviewId", r.id);
+        if (items.stream().anyMatch(ReviewItem::hasMark)) {
+            throw ApiException.conflict("MARKS_ENTERED", "Marks were already entered for this review; clear them first");
+        }
+        UUID before = r.templateId;
+        ReviewItem.delete("reviewId", r.id);
+        r.templateId = t.id;
+        newFactory().addItems(r, t.id);
+        recordReview(r, "TEMPLATE_ASSIGNED", mapOf("templateId", before), mapOf("templateId", r.templateId));
+        Review.flush();
+        return reader.viewFor(r);
+    }
+
+    /** A review for someone who joined after the cycle opened, built exactly as at open. */
+    @Transactional
+    @TenantScoped
+    public ReviewDtos.ReviewView addReview(UUID cycleId, Map<String, Object> body) {
+        ReviewCycle c = requireForUpdate(cycleId);
+        requireOpen(c);
+        UUID employeeId = uuid(body, "employeeId");
+        AppUser employee = employeeId == null ? null
+                : AppUser.find("id = ?1 and companyId = ?2", employeeId, c.companyId).firstResult();
+        if (employee == null || employee.status == UserStatus.DEACTIVATED) {
+            throw ApiException.badRequest("INVALID_EMPLOYEE", "No such active employee in this company");
+        }
+        if (employee.id.equals(principal.requireUserId())) {
+            throw ApiException.forbidden("OWN_REVIEW", "You cannot manage your own review");
+        }
+        if (Review.count("cycleId = ?1 and employeeId = ?2", c.id, employee.id) > 0) {
+            throw ApiException.conflict("REVIEW_EXISTS", "This employee already has a review in this cycle");
+        }
+        Review r = newFactory().create(c, employee);
+        recordReview(r, "REVIEW_ADDED", null, mapOf("employeeId", employee.id));
+        Review.flush();
+        return reader.viewFor(r);
+    }
+
+    /** Takes the employee out of the cycle; the review stays, CANCELLED, for the record. */
+    @Transactional
+    @TenantScoped
+    public ReviewDtos.ReviewView exclude(UUID reviewId, Map<String, Object> body) {
+        Review r = requireFixable(reviewId, body, false);
+        String reason = ReviewSupport.requiredText(body, "reason", 2000);
+        ReviewState before = r.state;
+        r.state = Workflow.next(r.state, Workflow.Action.CANCEL);
+        recordReview(r, "REVIEW_EXCLUDED", mapOf("state", before), Map.of("state", r.state, "reason", reason));
+        Review.flush();
+        return reader.viewFor(r);
+    }
+
+    /** Locked review of an open cycle that is not the caller's own; DRAFT when {@code draftOnly}. */
+    private Review requireFixable(UUID reviewId, Map<String, Object> body, boolean draftOnly) {
+        Review r = ReviewSupport.lockReview(reviewId, principal.requireCompanyId());
+        if (r.employeeId.equals(principal.requireUserId())) {
+            throw ApiException.forbidden("OWN_REVIEW", "You cannot manage your own review");
+        }
+        checkRowVersion(r.rowVersion, body);
+        requireOpen(ReviewSupport.cycleOf(r));
+        if (draftOnly && r.state != ReviewState.DRAFT) {
+            throw ApiException.conflict("INVALID_TRANSITION", "This can only be changed before the review is submitted");
+        }
+        return r;
+    }
+
+    private static UUID uuid(Map<String, Object> body, String key) {
+        try {
+            return body != null && body.get(key) instanceof String s ? UUID.fromString(s) : null;
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static Map<String, Object> mapOf(String k, Object v) {
+        Map<String, Object> m = new HashMap<>();
+        m.put(k, v);
+        return m;
+    }
+
+    private void recordReview(Review r, String action, Object before, Object after) {
+        audit.record(r.companyId, AuditService.ACTOR_USER, principal.requireUserId(), "REVIEW", r.id, action, before, after);
     }
 
     // --- building reviews ---

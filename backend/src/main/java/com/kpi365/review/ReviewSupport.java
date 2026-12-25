@@ -1,11 +1,13 @@
 package com.kpi365.review;
 
 import com.kpi365.common.ApiException;
+import jakarta.persistence.LockModeType;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /** Small helpers shared by the review services. */
 final class ReviewSupport {
@@ -34,5 +36,17 @@ final class ReviewSupport {
         String s = body == null || !(body.get(key) instanceof String v) ? "" : v.trim();
         if (s.isEmpty() || s.length() > max) throw invalid(key, "must be 1–" + max + " characters");
         return s;
+    }
+
+    /** Loads and row-locks a review of the company; nothing about it can change until this transaction ends. */
+    static Review lockReview(UUID id, UUID companyId) {
+        Review r = Review.<Review>find("id = ?1 and companyId = ?2", id, companyId)
+                .withLock(LockModeType.PESSIMISTIC_WRITE).firstResult();
+        if (r == null) throw ReviewReader.notFound();
+        return r;
+    }
+
+    static ReviewCycle cycleOf(Review r) {
+        return ReviewCycle.findById(r.cycleId);
     }
 }
