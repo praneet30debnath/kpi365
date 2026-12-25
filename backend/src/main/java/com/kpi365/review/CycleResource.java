@@ -1,0 +1,75 @@
+package com.kpi365.review;
+
+import com.kpi365.review.ReviewDtos.CreateCycleRequest;
+import com.kpi365.review.ReviewDtos.CycleOverview;
+import com.kpi365.review.ReviewDtos.CycleView;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.inject.Inject;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Path("/cycles")
+@RolesAllowed("admin")
+@Produces(MediaType.APPLICATION_JSON)
+public class CycleResource {
+
+    @Inject CycleService cycles;
+
+    @POST
+    @Consumes(MediaType.APPLICATION_JSON)
+    public Response create(@Valid @NotNull CreateCycleRequest body) {
+        return Response.status(201).entity(cycles.create(body)).build();
+    }
+
+    @GET
+    public List<CycleView> list() {
+        return cycles.list();
+    }
+
+    @GET
+    @Path("/{id}")
+    public CycleView get(@PathParam("id") UUID id) {
+        return cycles.get(id);
+    }
+
+    @PATCH
+    @Path("/{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public CycleView update(@PathParam("id") UUID id, Map<String, Object> body) {
+        return cycles.update(id, body);
+    }
+
+    @DELETE
+    @Path("/{id}")
+    public Response delete(@PathParam("id") UUID id) {
+        cycles.delete(id);
+        return Response.noContent().build();
+    }
+
+    @POST
+    @Path("/{id}/open")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public CycleView open(@PathParam("id") UUID id, Map<String, Object> body) {
+        return cycles.open(id, body);
+    }
+
+    @POST
+    @Path("/{id}/close")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public CycleView close(@PathParam("id") UUID id, Map<String, Object> body) {
+        return cycles.close(id, body);
+    }
+
+    @GET
+    @Path("/{id}/overview")
+    public CycleOverview overview(@PathParam("id") UUID id) {
+        return cycles.overview(id);
+    }
+}

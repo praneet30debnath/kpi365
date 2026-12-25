@@ -54,6 +54,14 @@ public class ApiExceptionMapper {
                     || "kpi_template_family_version_uq".equals(cve.getConstraintName()))) {
                 return json(409, new ErrorBody("DRAFT_EXISTS", "This template already has a draft version", null));
             }
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && "review_cycle_one_open_uq".equals(cve.getConstraintName())) {
+                return json(409, new ErrorBody("CYCLE_ALREADY_OPEN", "Another cycle is already open; close it first", null));
+            }
+            if (t instanceof org.hibernate.exception.ConstraintViolationException cve
+                    && "review_cycle_employee_uq".equals(cve.getConstraintName())) {
+                return json(409, new ErrorBody("REVIEW_EXISTS", "This employee already has a review in this cycle", null));
+            }
         }
         LOG.error("Unhandled persistence error", e);
         return json(500, new ErrorBody("INTERNAL_ERROR", "Something went wrong", null));
