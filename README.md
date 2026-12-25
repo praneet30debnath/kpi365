@@ -30,6 +30,10 @@ You need JDK 21, Docker, and Node 20.
    ```
 4. Sign in as the platform owner, create a company with its first Admin, and open the invite link from the API log to set the Admin's password.
 
+## Deploy
+
+The API and database run on Railway, the web app on Vercel. See [docs/deploy.md](docs/deploy.md).
+
 ## Tests
 
 ```bash
