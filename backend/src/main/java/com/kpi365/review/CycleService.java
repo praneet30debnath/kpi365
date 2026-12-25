@@ -30,6 +30,7 @@ import static com.kpi365.review.ReviewSupport.invalid;
 public class CycleService {
 
     static final String ENTITY = "REVIEW_CYCLE";
+    static final int RATING_GRACE_DAYS = 60;
 
     @Inject CurrentPrincipal principal;
     @Inject AuditService audit;
@@ -357,8 +358,12 @@ public class CycleService {
     private static void checkDates(ReviewCycle c) {
         List<Object> problems = new ArrayList<>();
         if (c.startDate.isAfter(c.endDate)) problems.add("startDate must be on or before endDate");
-        if (outside(c, c.targetLockDate)) problems.add("targetLockDate must be within the cycle");
-        if (outside(c, c.ratingDeadline)) problems.add("ratingDeadline must be within the cycle");
+        if (outside(c, c.targetLockDate)) problems.add("Targets must lock within the review period");
+        // the period is rated after it ends, so the deadline may run past the end, within a limit
+        if (c.ratingDeadline.isBefore(c.startDate)) problems.add("Ratings can't be due before the period starts");
+        if (c.ratingDeadline.isAfter(c.endDate.plusDays(RATING_GRACE_DAYS))) {
+            problems.add("Ratings must be due within " + RATING_GRACE_DAYS + " days after the period ends");
+        }
         if (!problems.isEmpty()) throw new ApiException(400, "INVALID_DATES", "The cycle dates don't fit together", problems);
     }
 

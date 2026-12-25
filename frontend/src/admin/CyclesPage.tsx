@@ -52,7 +52,7 @@ function CreateCycleModal({ opened, onClose }: { opened: boolean; onClose: () =>
   const navigate = useNavigate();
   const start = todayUtc();
   const [f, setF] = useState({ name: '', startDate: start, endDate: plusDays(start, 89), targetLockDate: plusDays(start, 14),
-    ratingDeadline: plusDays(start, 89) });
+    ratingDeadline: plusDays(start, 89 + 14) }); // rated in the two weeks after the period
   const create = useAction((b: typeof f) => api<CycleView>('/api/cycles', { method: 'POST', body: { ...b, name: b.name.trim() } }),
     { invalidate: [CYCLES_KEY] });
   function submit(e: FormEvent) {
@@ -71,10 +71,10 @@ function CreateCycleModal({ opened, onClose }: { opened: boolean; onClose: () =>
           <TextInput label="Name" placeholder="Q1 2027" required data-autofocus value={f.name}
                      onChange={(e) => setF({ ...f, name: e.currentTarget.value })} />
           <SimpleGrid cols={{ base: 1, xs: 2 }}>
-            {date('startDate', 'Starts')}
-            {date('endDate', 'Ends')}
-            {date('targetLockDate', 'Targets lock on', 'After this only an Admin can change targets')}
-            {date('ratingDeadline', 'Ratings due', 'Raters get reminders from two days before')}
+            {date('startDate', 'Period starts', 'The work being reviewed')}
+            {date('endDate', 'Period ends')}
+            {date('targetLockDate', 'Targets lock on', 'Within the period. After this only an Admin can change targets')}
+            {date('ratingDeadline', 'Ratings due', 'Usually after the period ends (up to 60 days). Reminders start two days before')}
           </SimpleGrid>
           <Group justify="flex-end">
             <Button variant="default" onClick={onClose}>Cancel</Button>

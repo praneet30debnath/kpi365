@@ -38,7 +38,7 @@ test('createCycle_badDates_showsServerMessage', async () => {
   server.use(
     http.get('/api/cycles', () => HttpResponse.json([])),
     http.post('/api/cycles', () => HttpResponse.json({ code: 'INVALID_DATES', message: "The cycle dates don't fit together",
-      details: ['targetLockDate must be within the cycle'] }, { status: 400 })),
+      details: ['Targets must lock within the review period'] }, { status: 400 })),
   );
   renderAs(people.admin, '/admin/cycles');
   await userEvent.click(await screen.findByRole('button', { name: 'New cycle' }));
@@ -46,7 +46,7 @@ test('createCycle_badDates_showsServerMessage', async () => {
   await userEvent.type(within(dialog).getByLabelText(/^Name/), 'Q1 2027');
   await userEvent.click(within(dialog).getByRole('button', { name: 'Create cycle' }));
   expect(await within(dialog).findByText("The cycle dates don't fit together")).toBeInTheDocument();
-  expect(within(dialog).getByText('targetLockDate must be within the cycle')).toBeInTheDocument();
+  expect(within(dialog).getByText('Targets must lock within the review period')).toBeInTheDocument();
 });
 
 test('openCycle_showsReviews', async () => {

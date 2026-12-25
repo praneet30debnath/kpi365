@@ -49,6 +49,29 @@ class CycleTest {
         f.as(f.hr).body(Map.of("name", "")).post("/api/cycles").then().statusCode(400);
     }
 
+    // Raters score a quarter after it ends: the ratings deadline may be up to 60 days past the period's end
+    @Test
+    void create_ratingsDueAfterPeriodEnds_201() {
+        Map<String, Object> body = f.cycleBody("Q1 2027");
+        body.put("endDate", ReviewFixture.today().plusDays(80).toString());
+        body.put("ratingDeadline", ReviewFixture.today().plusDays(80 + 15).toString());
+        f.as(f.hr).body(body).post("/api/cycles").then().statusCode(201)
+                .body("ratingDeadline", is(ReviewFixture.today().plusDays(95).toString()));
+        body.put("ratingDeadline", ReviewFixture.today().plusDays(80 + 60).toString());
+        f.as(f.hr).body(body).post("/api/cycles").then().statusCode(201);
+    }
+
+    @Test
+    void create_ratingsDueTooLate_orBeforeStart_400() {
+        Map<String, Object> late = f.cycleBody("Q1");
+        late.put("ratingDeadline", ReviewFixture.today().plusDays(80 + 61).toString());
+        f.as(f.hr).body(late).post("/api/cycles").then().statusCode(400).body("code", is("INVALID_DATES"))
+                .body("details", hasItem(containsString("60 days")));
+        Map<String, Object> early = f.cycleBody("Q1");
+        early.put("ratingDeadline", ReviewFixture.today().minusDays(30).toString());
+        f.as(f.hr).body(early).post("/api/cycles").then().statusCode(400).body("code", is("INVALID_DATES"));
+    }
+
     @Test
     void patch_draft_200_open_409() {
         String id = f.createCycle("Q1");
