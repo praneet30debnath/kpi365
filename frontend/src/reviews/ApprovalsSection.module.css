@@ -1,0 +1,33 @@
+.chain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chain li {
+  position: relative;
+  padding: 8px 10px 8px 14px;
+  border-radius: 8px;
+}
+
+.chain li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--k-line);
+}
+
+.chain li[data-current] {
+  background: color-mix(in srgb, var(--k-marigold) 10%, transparent);
+}
+
+.chain li[data-current]::before {
+  background: var(--k-marigold);
+}

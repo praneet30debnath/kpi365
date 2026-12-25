@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import { notifications } from '@mantine/notifications';
 import { server } from './server';
 
 // jsdom lacks these; Mantine uses them.
@@ -28,6 +29,9 @@ window.HTMLElement.prototype.scrollIntoView = () => {};
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => {
   cleanup();
+  // the toast store is module state: without this, earlier tests' toasts fill the visible limit and queue later ones
+  notifications.clean();
+  notifications.cleanQueue();
   server.resetHandlers();
   localStorage.clear();
 });
