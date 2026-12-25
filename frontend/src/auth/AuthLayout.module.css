@@ -1,0 +1,95 @@
+.root {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  min-height: 100vh;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 48px;
+  color: #fff;
+  background:
+    radial-gradient(120% 80% at 0% 100%, rgba(246, 185, 59, 0.16), transparent 60%),
+    #1b2440;
+}
+
+.statement {
+  color: #fff;
+  max-width: 22ch;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.track {
+  list-style: none;
+  display: flex;
+  gap: 0;
+  margin: 32px 0 0;
+  padding: 0;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.track li {
+  flex: 1;
+  padding-top: 14px;
+  border-top: 3px solid rgba(255, 255, 255, 0.18);
+  position: relative;
+}
+
+.track li:last-child {
+  border-top-color: #f6b93b;
+  color: #fff;
+}
+
+.track li::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #1b2440;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+}
+
+.track li:last-child::before {
+  border-color: #f6b93b;
+  background: #f6b93b;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 24px 48px;
+}
+
+.top {
+  justify-content: flex-end;
+}
+
+.mobileMark {
+  display: none;
+}
+
+@media (max-width: 48em) {
+  .root {
+    grid-template-columns: 1fr;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .mobileMark {
+    display: block;
+  }
+
+  .top {
+    justify-content: space-between;
+  }
+}
