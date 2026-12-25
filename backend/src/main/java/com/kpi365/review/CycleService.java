@@ -148,14 +148,26 @@ public class CycleService {
         Map<ReviewState, Long> counts = new EnumMap<>(ReviewState.class);
         long needsRater = 0, needsTemplate = 0, overdue = 0;
         boolean pastDeadline = c.status == CycleStatus.OPEN && ReviewSupport.today().isAfter(c.ratingDeadline);
+        Set<UUID> inactive = inactiveUsers(c.companyId);
         for (Review r : reviews) {
             counts.merge(r.state, 1L, Long::sum);
             if (r.state == ReviewState.CANCELLED) continue;
-            if (r.raterId == null) needsRater++;
+            if (needsRater(r, inactive)) needsRater++;
             if (r.templateId == null) needsTemplate++;
             if (pastDeadline && r.state == ReviewState.DRAFT) overdue++;
         }
         return new CycleOverview(counts, needsRater, needsTemplate, overdue);
+    }
+
+    /** No rater, or a rater who has left. Only matters until the review is submitted. */
+    static boolean needsRater(Review r, Set<UUID> inactiveUsers) {
+        return r.state == ReviewState.DRAFT && (r.raterId == null || inactiveUsers.contains(r.raterId));
+    }
+
+    static Set<UUID> inactiveUsers(UUID companyId) {
+        return new HashSet<>(Review.getEntityManager().createQuery(
+                        "select u.id from AppUser u where u.companyId = :c and u.status = :s", UUID.class)
+                .setParameter("c", companyId).setParameter("s", UserStatus.DEACTIVATED).getResultList());
     }
 
     // --- fixing individual reviews while the cycle is open (spec §6.3) ---

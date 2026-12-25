@@ -25,6 +25,7 @@ public class UserService {
     @Inject InviteService invites;
     @Inject TokenService tokens;
     @Inject AuditService audit;
+    @Inject com.kpi365.review.ReviewLifecycle reviews;
 
     public boolean emailInUseAnywhere(String normalizedEmail) {
         return emails.inUseAnywhere(normalizedEmail);
@@ -134,6 +135,7 @@ public class UserService {
         Map<String, Object> before = Map.of("status", u.status);
         u.status = UserStatus.DEACTIVATED;
         tokens.revokeAllFor(u.id);
+        reviews.onDeactivated(u.id);
         audit.record(u.companyId, AuditService.ACTOR_USER, principal.requireUserId(), "USER", u.id,
                 "USER_DEACTIVATED", before, Map.of("status", u.status));
     }

@@ -72,10 +72,11 @@ public class ReviewReader {
             throw ApiException.notFound("CYCLE_NOT_FOUND", "No such cycle in this company");
         }
         UUID me = principal.requireUserId();
+        Set<UUID> inactive = CycleService.inactiveUsers(cid);
         List<Review> reviews = Review.<Review>list("companyId = ?1 and cycleId = ?2 and employeeId <> ?3", cid, cycleId, me)
                 .stream()
                 .filter(r -> state == null || r.state == state)
-                .filter(r -> needsRater == null || needsRater == (r.raterId == null && r.state != ReviewState.CANCELLED))
+                .filter(r -> needsRater == null || needsRater == CycleService.needsRater(r, inactive))
                 .filter(r -> needsTemplate == null || needsTemplate == (r.templateId == null && r.state != ReviewState.CANCELLED))
                 .toList();
         return summaries(reviews);
